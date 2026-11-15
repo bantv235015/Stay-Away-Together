@@ -25,6 +25,7 @@ const TOPIC_PREFIX := "stay_away_together/"
 const ROOM_CODE_CHARS := "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 const ROOM_CODE_LENGTH := 6
 const JOIN_RETRY_SEC := 3.0
+const JOIN_TIMEOUT_SEC := 20.0
 const MQTT_PING_SEC := 30.0
 
 # STUN để lấy địa chỉ public, TURN để relay khi 2 bên không thể kết nối trực tiếp
@@ -63,7 +64,9 @@ var peer_profile := {}
 var guest_ready := false
 ## Chủ phòng: thành viên đã tải xong màn hình Game chưa.
 var client_in_game := false
-var last_status := "Tạo phòng, vào phòng bằng mã, hoặc chơi offline."
+## ID phòng riêng của máy này, giữ nguyên suốt một lần mở game.
+var my_room_code := ""
+var last_status := "Gửi ID cho bạn bè, hoặc nhập ID của họ rồi bấm Join."
 var last_level: int = Level.INFO
 
 # ---------------------------------------------------------------- nội bộ
@@ -80,11 +83,13 @@ var _sub_topic := ""
 var _pub_topic := ""
 var _join_retry := 0.0
 var _ping_timer := 0.0
+var _join_elapsed := 0.0
 
 
 func _ready() -> void:
 	randomize()
-	my_profile["name"] = "Người chơi %d" % randi_range(100, 999)
+	my_profile["name"] = "Player %d" % randi_range(100, 999)
+	my_room_code = generate_room_code()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
@@ -130,14 +135,23 @@ func host_room(code: String = "") -> void:
 	lobby_changed.emit()
 
 
+## Mở (lại) phòng riêng của máy này với ID cố định.
+func host_own_room() -> void:
+	host_room(my_room_code)
+
+
 func join_room(code: String) -> void:
 	code = code.strip_edges().to_upper()
 	if code.is_empty():
-		set_status("Hãy nhập mã phòng của bạn bè.", Level.ERROR)
+		set_status("Hãy nhập ID phòng của bạn bè.", Level.ERROR)
+		return
+	if code == my_room_code:
+		set_status("Đây là ID phòng của chính bạn. Hãy nhập ID của bạn bè.", Level.ERROR)
 		return
 	leave_room(false)
 	room_id = code
 	mode = Mode.CLIENT
+	_join_elapsed = 0.0
 	_start_connection()
 	lobby_changed.emit()
 
@@ -285,7 +299,7 @@ func _start_local_enet() -> void:
 		if err != OK:
 			_fail("Không mở được cổng local %d (lỗi %d). Hãy tạo phòng khác." % [port, err])
 			return
-		set_status("Chế độ test local (máy này không có WebRTC).\nĐã mở phòng [%s], chờ cửa sổ thứ hai nhập mã này..." % room_id, Level.WAIT)
+		set_status("Chế độ test local (máy này không có WebRTC). Cửa sổ thứ hai nhập ID [%s] để vào phòng." % room_id, Level.INFO)
 	else:
 		var err := enet.create_client("127.0.0.1", port)
 		if err != OK:
@@ -336,7 +350,14 @@ func _on_server_disconnected() -> void:
 
 func _on_connection_failed() -> void:
 	if is_client():
-		call_deferred("_fail", "Không vào được phòng [%s]. Kiểm tra lại mã phòng." % room_id)
+		call_deferred("_join_failed", "Không vào được phòng [%s]. Kiểm tra lại ID phòng." % room_id)
+
+
+## Vào phòng thất bại → quay về phòng riêng của mình.
+func _join_failed(message: String) -> void:
+	leave_room(false)
+	host_own_room()
+	set_status(message, Level.ERROR)
 
 
 func _reopen_room(code: String) -> void:
@@ -346,8 +367,8 @@ func _reopen_room(code: String) -> void:
 
 func _host_gone() -> void:
 	leave_room(false)
-	set_status("Chủ phòng đã đóng phòng hoặc mất kết nối.", Level.ERROR)
-	lobby_changed.emit()
+	host_own_room()
+	set_status("Chủ phòng đã đóng phòng hoặc mất kết nối. Bạn đã quay về phòng của mình.", Level.ERROR)
 
 
 # ================================================================ signaling qua MQTT
@@ -371,6 +392,11 @@ func _close_signaling() -> void:
 
 
 func _process(delta: float) -> void:
+	if is_client() and peer_id == 0:
+		_join_elapsed += delta
+		if _join_elapsed > JOIN_TIMEOUT_SEC:
+			_join_failed("Không tìm thấy phòng [%s]. Kiểm tra lại ID hoặc nhờ chủ phòng mở lại game." % room_id)
+			return
 	if not _ws_active:
 		return
 	_ws.poll()
@@ -480,7 +506,7 @@ func _handle_mqtt_packet(packet: PackedByteArray) -> void:
 		_subscribe_mqtt(_sub_topic)
 		_subscribed = true
 		if is_host():
-			set_status("Đã mở phòng [%s].\nGửi mã này cho bạn bè và chờ họ vào phòng..." % room_id, Level.WAIT)
+			set_status("Gửi ID [%s] cho bạn bè, hoặc bấm Play để chơi offline." % room_id, Level.INFO)
 		else:
 			set_status("Đang gửi yêu cầu vào phòng [%s]..." % room_id, Level.WAIT)
 			_join_retry = 0.0 # gửi join_request ngay ở khung hình kế tiếp

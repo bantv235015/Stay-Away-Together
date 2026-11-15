@@ -2,13 +2,13 @@ class_name Player
 extends CharacterBody2D
 ## Nhân vật dùng chung của hai người chơi.
 ##
-## Vận tốc = (hướng người 1 + hướng người 2) × base_speed
+## Online: vận tốc = (hướng người 1 + hướng người 2) × base_speed
 ##   cùng hướng → nhanh gấp đôi, vuông góc → đi chéo, ngược hướng → đứng yên.
-##
-## Online: máy chủ phòng tính di chuyển rồi gửi vị trí cho thành viên;
-## thành viên chỉ gửi hướng phím của mình lên máy chủ phòng.
+##   Máy chủ phòng tính di chuyển rồi gửi vị trí cho thành viên;
+##   thành viên chỉ gửi hướng phím của mình lên máy chủ phòng.
+## Offline: một người điều khiển bằng WASD hoặc phím mũi tên, tốc độ offline_speed.
 
-signal died(score: float)
+signal died
 
 const MENU_SCENE_PATH := "res://menu.tscn"
 
@@ -18,6 +18,10 @@ const SYNC_TOGETHER := 2
 const SYNC_OPPOSED := 3
 
 @export var base_speed := 160.0
+## Tốc độ khi chơi offline (một người điều khiển).
+@export var offline_speed := 220.0
+## Bảng Game Over nằm trong game.tscn (HUD/GameOver). Gán bằng Inspector.
+@export var game_over_screen: GameOverScreen
 ## Bán kính dùng khi CollisionShape2D chưa có shape và để vẽ hình tạm khi chưa gán sprite.
 @export var fallback_radius := 16.0
 @export_group("Hiệu ứng bị húc bay")
@@ -57,10 +61,10 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	if not Network.is_online():
-		# Offline: 2 người chung bàn phím
-		var p1 := Input.get_vector("p1_left", "p1_right", "p1_up", "p1_down")
-		var p2 := Input.get_vector("p2_left", "p2_right", "p2_up", "p2_down")
-		_move(p1, p2)
+		# Offline: một người, hướng nhìn do phím Space quyết định (xem look())
+		velocity = _local_dir() * offline_speed
+		move_and_slide()
+		sync_state = SYNC_IDLE
 	elif multiplayer.is_server():
 		_move(_local_dir(), _remote_dir)
 		_sync_state.rpc(global_position, sync_state)
@@ -72,7 +76,7 @@ func _physics_process(_delta: float) -> void:
 			_face(global_position.x - old_x)
 
 
-## Online mỗi người chơi trên máy riêng nên WASD và phím mũi tên đều được.
+## Mỗi máy chỉ có một người chơi nên WASD và phím mũi tên đều được.
 func _local_dir() -> Vector2:
 	var a := Input.get_vector("p1_left", "p1_right", "p1_up", "p1_down")
 	var b := Input.get_vector("p2_left", "p2_right", "p2_up", "p2_down")
@@ -104,6 +108,11 @@ func _face(dx: float) -> void:
 		sprite.flip_h = dx < 0.0
 
 
+## Quay mặt sang trái/phải theo hướng nhìn (sprite gốc quay mặt sang phải).
+func look(to_left: bool) -> void:
+	sprite.flip_h = to_left
+
+
 # ================================================================ RPC di chuyển
 @rpc("any_peer", "call_remote", "unreliable_ordered")
 func _submit_input(dir: Vector2) -> void:
@@ -124,26 +133,25 @@ func _sync_state(pos: Vector2, state: int) -> void:
 # ================================================================ Game Over
 ## Nối với tín hiệu game_over của Obstacle. Chỉ chạy trên máy chủ phòng hoặc offline.
 func on_game_over(hit_direction: float) -> void:
-	if is_dead:
-		return
-	var score := 0.0
 	var game := get_parent()
-	if game != null and game.has_method("get_score"):
-		score = float(game.call("get_score"))
+	if is_dead or game == null or not game.get("running"):
+		return
+	var progress := float(game.call("get_progress")) if game.has_method("get_progress") else 0.0
+	var time := float(game.get("elapsed"))
 	if Network.is_online():
-		_die.rpc(hit_direction, score)
+		_die.rpc(hit_direction, progress, time)
 	else:
-		_die(hit_direction, score)
+		_die(hit_direction, progress, time)
 
 
 @rpc("authority", "call_local", "reliable")
-func _die(hit_direction: float, score: float) -> void:
+func _die(hit_direction: float, progress: float, time: float) -> void:
 	if is_dead:
 		return
 	is_dead = true
 	velocity = Vector2.ZERO
 	collision.set_deferred("disabled", true)
-	died.emit(score)
+	died.emit()
 
 	var dir := signf(hit_direction) if hit_direction != 0.0 else 1.0
 	var start := global_position
@@ -153,7 +161,7 @@ func _die(hit_direction: float, score: float) -> void:
 		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(self, "scale", Vector2(0.5, 0.5), knockback_time * 0.6).set_delay(knockback_time * 0.4)
 	tw.tween_property(self, "modulate:a", 0.0, knockback_time * 0.35).set_delay(knockback_time * 0.65)
-	tw.chain().tween_callback(_show_game_over.bind(score))
+	tw.chain().tween_callback(_show_game_over.bind(progress, time))
 
 
 ## Quỹ đạo parabol: bay theo hướng bị húc, vọt lên rồi rơi xuống.
@@ -163,54 +171,11 @@ func _fly_step(t: float, start: Vector2, dir: float) -> void:
 	global_position = start + Vector2(x, y)
 
 
-func _show_game_over(score: float) -> void:
-	var layer := CanvasLayer.new()
-	layer.layer = 50
-	get_parent().add_child(layer)
-
-	var dim := ColorRect.new()
-	dim.color = Color(0, 0, 0, 0)
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(dim)
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-
-	var center := CenterContainer.new()
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	layer.add_child(center)
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 12)
-	box.modulate = Color(1, 1, 1, 0)
-	center.add_child(box)
-
-	var title := _make_label("GAME OVER", 80, Color("ff4f7b"))
-	box.add_child(title)
-	box.add_child(_make_label("Sống sót: %.1f giây" % score, 34, Color.WHITE))
-	var hint := _make_label("", 20, Color(1, 1, 1, 0.7))
-	box.add_child(hint)
-
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(dim, "color:a", 0.7, 0.4)
-	tw.tween_property(box, "modulate:a", 1.0, 0.4)
-
-	for i in range(3, 0, -1):
-		hint.text = "Quay về phòng chờ sau %d giây..." % i
-		await get_tree().create_timer(1.0).timeout
-		if not is_inside_tree():
-			return
-	get_tree().change_scene_to_file(MENU_SCENE_PATH)
-
-
-func _make_label(text: String, font_size: int, color: Color) -> Label:
-	var l := Label.new()
-	l.text = text
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", font_size)
-	l.add_theme_color_override("font_color", color)
-	l.add_theme_constant_override("outline_size", 10)
-	l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-	return l
+func _show_game_over(progress: float, time: float) -> void:
+	if game_over_screen != null:
+		game_over_screen.show_lose(progress, time)
+	else:
+		get_tree().change_scene_to_file(MENU_SCENE_PATH)
 
 
 # ================================================================ hình tạm khi chưa gán sprite
@@ -232,11 +197,12 @@ func _half_disc(r: float, from_angle: float, to_angle: float) -> PackedVector2Ar
 
 
 # ================================================================ phím điều khiển
-## Tự tạo Input Map nếu project chưa khai báo: p1_* = WASD, p2_* = phím mũi tên.
+## Tự tạo Input Map nếu project chưa khai báo: p1_* = WASD, p2_* = phím mũi tên, turn = Space.
 static func ensure_input_actions() -> void:
 	var keys := {
 		"p1_up": KEY_W, "p1_down": KEY_S, "p1_left": KEY_A, "p1_right": KEY_D,
 		"p2_up": KEY_UP, "p2_down": KEY_DOWN, "p2_left": KEY_LEFT, "p2_right": KEY_RIGHT,
+		"turn": KEY_SPACE,
 	}
 	for action in keys:
 		if InputMap.has_action(action):
