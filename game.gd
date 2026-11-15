@@ -24,7 +24,7 @@ const FACING_LEFT := PI
 ## Tự đặt StartPoint ở đáy và Goal ở đỉnh sàn đấu. Tắt nếu muốn tự đặt hai node này trong editor.
 @export var auto_layout := true
 @export var start_offset := 90.0
-@export var goal_offset := 40.0
+@export var goal_offset := 00.0
 
 @export_group("Camera")
 ## Khoảng camera được phép đi ra ngoài sàn đấu (ngang, dọc).
@@ -82,9 +82,9 @@ func _ready() -> void:
 	_rng.randomize()
 	_compute_arena()
 	_build_border_if_empty()
-	if auto_layout:
-		start_point.global_position = Vector2(arena_rect.get_center().x, arena_rect.end.y - start_offset)
-		goal.global_position = Vector2(arena_rect.get_center().x, arena_rect.position.y + goal_offset)
+	#if auto_layout:
+		#start_point.global_position = Vector2(arena_rect.get_center().x, arena_rect.end.y - start_offset)
+		#goal.global_position = Vector2(arena_rect.get_center().x, arena_rect.position.y + goal_offset)
 	_start_y = start_point.global_position.y
 	_goal_y = goal.global_position.y
 	player.global_position = start_point.global_position
@@ -202,6 +202,7 @@ func _spawn_obstacle(id: int, start_x: float, end_x: float, y: float, speed: flo
 
 # ================================================================ về đích / thua
 func _on_goal_body_entered(body: Node2D) -> void:
+	print("GOAL")
 	if not running or not multiplayer.is_server() or not (body is Player) or player.is_dead:
 		return
 	if Network.is_online():
@@ -298,10 +299,10 @@ func _setup_camera() -> void:
 		r = Rect2(r.get_center().x - view.x * 0.5, r.position.y, view.x, r.size.y)
 	if r.size.y < view.y:
 		r = Rect2(r.position.x, r.get_center().y - view.y * 0.5, r.size.x, view.y)
-	camera.limit_left = floori(r.position.x)
-	camera.limit_top = floori(r.position.y)
-	camera.limit_right = ceili(r.end.x)
-	camera.limit_bottom = ceili(r.end.y)
+	camera.limit_left = floori(r.position.x - 1000)
+	camera.limit_top = floori(r.position.y - 1000)
+	camera.limit_right = ceili(r.end.x + 1000)
+	camera.limit_bottom = ceili(r.end.y - 300)
 	camera.global_position = player.global_position
 	camera.reset_smoothing()
 
@@ -347,21 +348,21 @@ func _visible_world_rect() -> Rect2:
 
 
 ## Hình tạm khi chưa gán ảnh nền hoặc chưa vẽ tileset, để game chạy được ngay.
-func _draw() -> void:
-	if background.texture == null:
-		draw_rect(arena_rect.grow(2000.0), Color("141a2e"))
-	if ground.tile_set == null or ground.get_used_cells().is_empty():
-		draw_rect(arena_rect, Color("222a45"))
-		var step := 64.0
-		var x := arena_rect.position.x + step
-		while x < arena_rect.end.x:
-			draw_line(Vector2(x, arena_rect.position.y), Vector2(x, arena_rect.end.y), Color("2b3456"), 1.0)
-			x += step
-		var y := arena_rect.position.y + step
-		while y < arena_rect.end.y:
-			draw_line(Vector2(arena_rect.position.x, y), Vector2(arena_rect.end.x, y), Color("2b3456"), 1.0)
-			y += step
-		draw_rect(arena_rect, Color("4a5684"), false, 4.0)
+#func _draw() -> void:
+	#if background.texture == null:
+		#draw_rect(arena_rect.grow(2000.0), Color("141a2e"))
+	#if ground.tile_set == null or ground.get_used_cells().is_empty():
+		#draw_rect(arena_rect, Color("222a45"))
+		#var step := 64.0
+		#var x := arena_rect.position.x + step
+		#while x < arena_rect.end.x:
+			#draw_line(Vector2(x, arena_rect.position.y), Vector2(x, arena_rect.end.y), Color("2b3456"), 1.0)
+			#x += step
+		#var y := arena_rect.position.y + step
+		#while y < arena_rect.end.y:
+			#draw_line(Vector2(arena_rect.position.x, y), Vector2(arena_rect.end.x, y), Color("2b3456"), 1.0)
+			#y += step
+		#draw_rect(arena_rect, Color("4a5684"), false, 4.0)
 
 
 func _show_info(text: String) -> void:

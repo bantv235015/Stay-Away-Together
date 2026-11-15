@@ -1,16 +1,17 @@
 [gd_scene format=3 uid="uid://bllxtdfpu6eho"]
 
 [ext_resource type="Script" uid="uid://da6f66pso15v3" path="res://game.gd" id="1_game"]
+[ext_resource type="Texture2D" uid="uid://b42nldijd6ufi" path="res://sprite/bg/bg.png" id="2_7jktm"]
 [ext_resource type="PackedScene" path="res://player.tscn" id="2_player"]
 [ext_resource type="Script" uid="uid://cul7uk25yc8as" path="res://game_over.gd" id="3_gameover"]
 [ext_resource type="Shader" uid="uid://dl6q4spooecw4" path="res://vision_cone.gdshader" id="4_cone"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_goal"]
-size = Vector2(960, 48)
+size = Vector2(100, 20)
 
 [sub_resource type="LabelSettings" id="LabelSettings_goal"]
 font_size = 28
-font_color = Color(0.08, 0.2, 0.1, 1)
+font_color = Color(0.89584374, 0.46484286, 5.7756904e-07, 1)
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_cone"]
 shader = ExtResource("4_cone")
@@ -20,14 +21,12 @@ shader_parameter/facing = 3.14159
 shader_parameter/half_angle = 1.309
 shader_parameter/inner_radius = 56.0
 shader_parameter/edge_softness = 0.04
-shader_parameter/dark_color = Color(0, 0, 0, 1)
+shader_parameter/dark_color = Color(0.2051174, 0.20511746, 0.20511737, 1)
 
 [node name="Game" type="Node2D" unique_id=238906466]
 script = ExtResource("1_game")
-
-[node name="background" type="Sprite2D" parent="." unique_id=2118155615]
-z_index = -10
-centered = false
+use_ground_bounds = false
+arena_rect = Rect2(160, -1000, 960, 2000)
 
 [node name="ground" type="TileMapLayer" parent="." unique_id=783505478]
 z_index = -5
@@ -35,40 +34,17 @@ z_index = -5
 [node name="border" type="StaticBody2D" parent="." unique_id=1198893718]
 collision_mask = 0
 
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="border" unique_id=328691980]
+build_mode = 1
+polygon = PackedVector2Array(387, 868, 779, 869, 779, 690, 859, 688, 861, 678, 928, 672, 962, 662, 990, 653, 1026, 643, 1062, 635, 1083, 626, 1096, 622, 1100, 577, 1114, 570, 1139, 560, 1178, 559, 1194, 570, 1200, 576, 1230, 576, 1233, 569, 1240, 564, 1263, 553, 1271, 543, 1288, 543, 1290, 534, 1300, 526, 1316, 517, 1338, 495, 1348, 496, 1430, 398, 1453, 353, 1461, 340, 1462, 289, 1450, 278, 1415, 209, 1398, 191, 1397, 170, 1384, 169, 1377, 164, 1380, 154, 1370, 148, 1344, 132, 1341, 100, 1331, 85, 1312, 106, 1291, 92, 1287, 55, 1272, 48, 1269, 57, 1245, 60, 1228, 30, 1223, -3, 1220, -15, 1206, -11, 1206, 7, 1196, 7, 1184, 3, 1188, -4, 1185, -75, 1130, -132, 1026, -177, 1023, -184, 988, -184, 987, -193, 959, -194, 915, -204, 879, -214, 823, -221, 735, -231, 688, -241, 641, -246, 641, -448, 641, -502, 526, -501, 532, -448, 532, -499, 532, -295, 524, -294, 524, -241, 444, -241, 442, -232, 380, -231, 380, -223, 299, -221, 297, -213, 254, -211, 253, -206, 215, -203, 215, -196, 170, -194, 170, -185, 153, -185, 124, -160, 123, -150, 97, -150, 97, -140, 71, -139, 70, -132, 12, -90, 13, -78, 5, -75, 6, 0, -18, 5, -22, -47, -39, -38, -43, 31, -51, 39, -80, 39, -86, 6, -102, 10, -104, 74, -131, 92, -156, 96, -164, 128, -179, 136, -195, 131, -208, 128, -213, 132, -214, 176, -236, 189, -260, 197, -259, 239, -293, 276, -297, 348, -290, 353, -287, 373, -279, 380, -277, 391, -183, 494, -169, 497, -82, 566, -62, 568, -57, 558, -32, 559, -31, 552, -15, 552, -11, 542, 21, 543, 66, 579, 259, 653, 265, 661, 312, 660, 318, 669, 341, 670, 345, 678, 380, 681, 397, 696, 396, 818, 388, 828)
+
 [node name="StartPoint" type="Marker2D" parent="." unique_id=522432611]
 position = Vector2(640, 510)
 
-[node name="Goal" type="Area2D" parent="." unique_id=1777322014]
-position = Vector2(640, -2860)
-collision_layer = 0
-collision_mask = 2
-monitorable = false
-
-[node name="Shape" type="CollisionShape2D" parent="Goal" unique_id=1716795498]
-shape = SubResource("RectangleShape2D_goal")
-
-[node name="Banner" type="ColorRect" parent="Goal" unique_id=1474744318]
-offset_left = -480.0
-offset_top = -24.0
-offset_right = 480.0
-offset_bottom = 24.0
-mouse_filter = 2
-color = Color(0.49, 1, 0.54, 0.85)
-
-[node name="GoalLabel" type="Label" parent="Goal" unique_id=442248700]
-offset_left = -480.0
-offset_top = -24.0
-offset_right = 480.0
-offset_bottom = 24.0
-text = "ĐÍCH"
-label_settings = SubResource("LabelSettings_goal")
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="Obstacles" type="Node2D" parent="." unique_id=2126322452]
-z_index = 10
 
 [node name="Player" parent="." unique_id=605952549 node_paths=PackedStringArray("game_over_screen") instance=ExtResource("2_player")]
+z_index = 0
 position = Vector2(640, 510)
 game_over_screen = NodePath("../HUD/GameOver")
 
@@ -77,8 +53,28 @@ position = Vector2(640, 510)
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0
 
+[node name="Goal" type="Area2D" parent="." unique_id=1777322014]
+position = Vector2(587, -489)
+collision_layer = 0
+collision_mask = 2
+
+[node name="Shape" type="CollisionShape2D" parent="Goal" unique_id=1716795498]
+shape = SubResource("RectangleShape2D_goal")
+debug_color = Color(3.1766297e-06, 0.5925252, 0.7429358, 0.41960785)
+
+[node name="GoalLabel" type="Label" parent="Goal" unique_id=442248700]
+offset_left = -51.0
+offset_top = -62.0
+offset_right = 49.0
+offset_bottom = 38.0
+size_flags_horizontal = 4
+text = "GOAL!"
+label_settings = SubResource("LabelSettings_goal")
+horizontal_alignment = 1
+vertical_alignment = 1
+metadata/_edit_use_anchors_ = true
+
 [node name="VisionLayer" type="CanvasLayer" parent="." unique_id=1505238284]
-layer = 5
 
 [node name="VisionMask" type="ColorRect" parent="VisionLayer" unique_id=1504282403]
 unique_name_in_owner = true
@@ -86,13 +82,22 @@ material = SubResource("ShaderMaterial_cone")
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_right = 1280.0
+offset_bottom = 720.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0, 0, 0, 1)
+color = Color(0.3019608, 0.3019608, 0.3019608, 1)
+
+[node name="background" type="Sprite2D" parent="." unique_id=2118155615]
+position = Vector2(-936.00006, -833)
+scale = Vector2(1.587037, 1.5870371)
+texture = ExtResource("2_7jktm")
+centered = false
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1076867220]
 layer = 10
+visible = false
 
 [node name="TimeLabel" type="Label" parent="HUD" unique_id=1161586593]
 unique_name_in_owner = true
