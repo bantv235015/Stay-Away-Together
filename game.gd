@@ -1,369 +1,472 @@
 extends Node2D
-## Màn hình chơi của Stay Away Together.
+## Màn hình chơi Rodeo: hai cao bồi dùng dây thừng điều khiển bò tót húc đối phương.
 ##
-## Mục tiêu: đưa nhân vật từ StartPoint (đáy bản đồ) lên tới Goal (đỉnh bản đồ)
-## mà không bị chướng ngại vật húc trúng.
-##
-## • Tầm nhìn là hình quạt 150° (shader trên VisionLayer/VisionMask).
-##   Online: chủ phòng nhìn sang TRÁI, thành viên nhìn sang PHẢI.
-##   Offline: một người chơi, bấm Space để quay góc nhìn trái ↔ phải.
-## • Camera đi theo nhân vật, dừng lại ở mép bản đồ.
-## • Máy chủ phòng (hoặc máy offline) quyết định sinh đá, va chạm và về đích.
-## • Toàn bộ HUD / bảng kết quả được dựng sẵn trong game.tscn.
+## • Máy chủ phòng (hoặc máy offline) mô phỏng toàn bộ: cao bồi, dây thừng, bò tót.
+## • Máy thành viên gửi input lên, nhận snapshot trạng thái ~30 lần/giây để hiển thị.
+## • Offline: 1 người chơi + offline_bot_count cao bồi máy (chỉ biết chạy, không quăng dây).
+## • Sân, hàng rào, cao bồi, HUD đều vẽ sẵn trong game.tscn; bò tót sinh từ bull.tscn.
+## • Trước khi thả một con bò, viền màn hình hiện dấu cảnh báo (edge_warning.tscn) ở chỗ
+##   bò sắp chạy vào trong spawn_warning_time giây; dấu còn hiện tới khi bò vào hẳn trong sân.
+## • Thanh lực HUD/PowerPanel hiện khi người chơi giữ chuột vận sức.
 
-const OBSTACLE_SCENE := preload("res://obstacle.tscn")
+const BULL_SCENE := preload("res://bull.tscn")
+const WARNING_SCENE := preload("res://edge_warning.tscn")
 const MENU_SCENE_PATH := "res://menu.tscn"
-const FACING_RIGHT := 0.0
-const FACING_LEFT := PI
+const HOST_COLOR := Color("e4572e")
+const GUEST_COLOR := Color("2bb3a3")
+const BOT_COLOR := Color("8d99ae")
 
-@export_group("Bản đồ")
-## Lấy giới hạn sàn từ các ô đã vẽ trong `ground`. Nếu `ground` chưa vẽ gì thì dùng arena_rect.
-@export var use_ground_bounds := true
-@export var arena_rect := Rect2(160, -2900, 960, 3500)
-@export var border_thickness := 64.0
-## Tự đặt StartPoint ở đáy và Goal ở đỉnh sàn đấu. Tắt nếu muốn tự đặt hai node này trong editor.
-@export var auto_layout := true
-@export var start_offset := 90.0
-@export var goal_offset := 00.0
+@export_group("Bò tót")
+## Số bò tối đa trong sân cùng lúc.
+@export var max_bulls := 4
+@export var spawn_interval := 1.6
+@export var first_spawn_delay := 1.5
+## Bò xuất hiện cách rìa sân bao xa (bên ngoài hàng rào).
+@export var spawn_margin := 90.0
+## Bò chạy ra khỏi sân quá khoảng này thì biến mất.
+@export var despawn_margin := 260.0
+## Cảnh báo ở viền màn hình bao lâu trước khi bò xuất hiện (giây).
+@export var spawn_warning_time := 1.2
 
-@export_group("Camera")
-## Khoảng camera được phép đi ra ngoài sàn đấu (ngang, dọc).
-@export var camera_margin := Vector2(0, 160)
+@export_group("Cảnh báo viền")
+## Khoảng cách từ mép trái/phải màn hình tới dấu cảnh báo.
+@export var warning_inset := 50.0
+## Khoảng cách từ mép trên (tránh thanh tên người chơi) và mép dưới (tránh dòng hướng dẫn).
+@export var warning_top_inset := 100.0
+@export var warning_bottom_inset := 80.0
 
-@export_group("Tầm nhìn")
-@export_range(30.0, 360.0) var view_angle_degrees := 150.0
-## Thời gian quay góc nhìn khi bấm Space (giây).
-@export var turn_time := 0.5
+@export_group("Offline")
+@export_range(1, 3) var offline_bot_count := 3
 
-@export_group("Chướng ngại vật")
-## Khoảng cách ngoài mép màn hình nơi chướng ngại vật xuất hiện.
-@export var spawn_margin := 80.0
-## Đá xuất hiện trong khoảng từ spawn_ahead phía trên tới spawn_behind phía dưới nhân vật.
-@export var spawn_ahead := 260.0
-@export var spawn_behind := 60.0
-## Độ khó tăng dần theo quãng đường đã đi (0% → 100%).
-@export var start_interval := 1.3
-@export var min_interval := 0.45
-@export var start_speed := 220.0
-@export var max_speed := 520.0
+@export_group("Mạng")
+@export var snapshot_rate := 30.0
 
-@onready var player: Player = $Player
-@onready var ground: TileMapLayer = $ground
-@onready var background: Sprite2D = $background
-@onready var border: StaticBody2D = $border
-@onready var start_point: Marker2D = $StartPoint
-@onready var goal: Area2D = $Goal
-@onready var obstacles: Node2D = $Obstacles
-@onready var camera: Camera2D = $Camera
-@onready var vision_mask: ColorRect = %VisionMask
-@onready var time_label: Label = %TimeLabel
-@onready var side_label: Label = %SideLabel
-@onready var sync_label: Label = %SyncLabel
+@onready var arena: ColorRect = $Arena
+@onready var bulls_root: Node2D = $Bulls
+@onready var cowboys_root: Node2D = $Cowboys
+@onready var slots: Array[Label] = [%Slot1, %Slot2, %Slot3, %Slot4]
 @onready var info_label: Label = %InfoLabel
-@onready var progress_bar: ProgressBar = %ProgressBar
-@onready var result_screen: GameOverScreen = %GameOver
+@onready var result_panel: ResultScreen = %ResultPanel
+# Các node HUD mới: lấy bằng get_node_or_null để nếu game.tscn là bản cũ thì game vẫn chạy
+# và chỉ báo một lỗi rõ ràng (xem _check_scene_nodes) thay vì báo lỗi mỗi khung hình.
+@onready var warnings_root: Node2D = get_node_or_null("%Warnings")
+@onready var power_panel: Control = get_node_or_null("%PowerPanel")
+@onready var power_bar: Range = get_node_or_null("%PowerBar")
 
 var running := false
-var elapsed := 0.0
-## Hướng nhìn hiện tại của máy này.
-var facing_left := true
+var arena_rect := Rect2()
+var cowboys: Array[Cowboy] = []
+var local_cowboy: Cowboy = null
 
 var _rng := RandomNumberGenerator.new()
 var _spawn_timer := 0.0
-var _next_obstacle_id := 0
-var _facing_angle := FACING_LEFT
-var _turn_tween: Tween
-var _start_y := 0.0
-var _goal_y := 0.0
+var _next_bull_id := 0
+var _client_bulls := {} # máy thành viên: bull_id → Bull
+var _snapshot_timer := 0.0
+var _charging := false
+var _charge := 0.0
+var _ended := false
 var _leaving := false
+## Bò đã lên lịch nhưng chưa thả: {pos, dir, time}
+var _pending_spawns: Array[Dictionary] = []
+## Danh sách cảnh báo hiện tại: [vị trí bò, hướng chạy]. Máy thành viên nhận qua snapshot.
+var _warnings: Array = []
+var _warning_nodes: Array[Node2D] = []
 
 
 func _ready() -> void:
 	_rng.randomize()
-	_compute_arena()
-	_build_border_if_empty()
-	#if auto_layout:
-		#start_point.global_position = Vector2(arena_rect.get_center().x, arena_rect.end.y - start_offset)
-		#goal.global_position = Vector2(arena_rect.get_center().x, arena_rect.position.y + goal_offset)
-	_start_y = start_point.global_position.y
-	_goal_y = goal.global_position.y
-	player.global_position = start_point.global_position
-
-	player.died.connect(_on_player_died)
-	goal.body_entered.connect(_on_goal_body_entered)
+	Cowboy.ensure_input_actions()
+	_check_scene_nodes()
+	arena_rect = Rect2(arena.position, arena.size)
+	_setup_cowboys()
 	Network.peer_left.connect(_on_peer_left)
-
-	_setup_camera()
-	_setup_view_for_role()
-	queue_redraw()
 
 	if not Network.is_online():
 		_start_round()
 	elif Network.is_host():
-		_show_info("Đang chờ đồng đội vào trận...")
+		_show_info("Đang chờ đối thủ vào trận...")
 		if Network.client_in_game:
-			_begin_online_round()
+			_start_round.rpc()
 		else:
-			Network.client_entered_game.connect(_begin_online_round, CONNECT_ONE_SHOT)
+			Network.client_entered_game.connect(func() -> void: _start_round.rpc(), CONNECT_ONE_SHOT)
 	else:
 		_show_info("Đang chờ chủ phòng bắt đầu...")
 		Network.notify_entered_game()
 
 
-## Tỉ lệ quãng đường đã đi từ StartPoint tới Goal (0 → 1).
-func get_progress() -> float:
-	var total := _start_y - _goal_y
-	if absf(total) < 1.0:
-		return 0.0
-	return clampf((_start_y - player.global_position.y) / total, 0.0, 1.0)
+func _setup_cowboys() -> void:
+	var nodes := cowboys_root.get_children()
+	var count := 1 + offline_bot_count if not Network.is_online() else 2
+	for i in nodes.size():
+		if i < count:
+			cowboys.append(nodes[i] as Cowboy)
+		else:
+			nodes[i].queue_free()
 
+	if not Network.is_online():
+		cowboys[0].setup(str(Network.my_profile.get("name", "Bạn")), HOST_COLOR, 1, false, arena_rect)
+		for i in range(1, cowboys.size()):
+			cowboys[i].setup("Máy %d" % i, BOT_COLOR, 0, true, arena_rect)
+		local_cowboy = cowboys[0]
+	else:
+		var me := str(Network.my_profile.get("name", "Bạn"))
+		var other := str(Network.peer_profile.get("name", "Đối thủ"))
+		var host_name := me if Network.is_host() else other
+		var guest_name := other if Network.is_host() else me
+		var guest_id := Network.peer_id if Network.is_host() else multiplayer.get_unique_id()
+		cowboys[0].setup(host_name, HOST_COLOR, 1, false, arena_rect)
+		cowboys[1].setup(guest_name, GUEST_COLOR, guest_id, false, arena_rect)
+		local_cowboy = cowboys[0] if Network.is_host() else cowboys[1]
 
-# ================================================================ vòng chơi
-func _begin_online_round() -> void:
-	_start_round.rpc()
+	for c in cowboys:
+		c.lives_changed.connect(_refresh_scoreboard)
+		c.eliminated.connect(_refresh_scoreboard)
+	_refresh_scoreboard()
 
 
 @rpc("authority", "call_local", "reliable")
 func _start_round() -> void:
 	running = true
-	elapsed = 0.0
-	_spawn_timer = 1.0
-	_show_info("Tiến lên ĐÍCH ở phía trên cùng!")
-	get_tree().create_timer(2.0).timeout.connect(func() -> void:
-		if running and info_label.text.begins_with("Tiến lên"):
+	_spawn_timer = first_spawn_delay
+	_show_info("Bắt đầu! Quăng dây vào đầu bò để điều khiển nó.")
+	get_tree().create_timer(2.5).timeout.connect(func() -> void:
+		if running and info_label.text.begins_with("Bắt đầu"):
 			_show_info(""))
 
 
+# ================================================================ vòng lặp
 func _physics_process(delta: float) -> void:
-	if not running:
-		return
-	elapsed += delta
-	if multiplayer.is_server(): # máy offline cũng là "server"
-		_spawn_timer -= delta
-		if _spawn_timer <= 0.0:
-			var p := get_progress()
-			_spawn_timer = lerpf(start_interval, min_interval, p) * _rng.randf_range(0.75, 1.25)
-			_request_spawn(p)
+	if running and _charging:
+		_charge = minf(1.0, _charge + delta / local_cowboy.charge_time)
+
+	if multiplayer.is_server(): # máy chủ phòng hoặc offline
+		if running:
+			_feed_local_input()
+			for c in cowboys:
+				c.simulate(delta)
+			_simulate_bulls(delta)
+			_check_end()
+			if Network.is_online():
+				_snapshot_timer -= delta
+				if _snapshot_timer <= 0.0:
+					_snapshot_timer = 1.0 / snapshot_rate
+					_rpc_snapshot.rpc(_make_snapshot())
+	else:
+		if running:
+			_rpc_input.rpc_id(1, _read_move(), _charging)
+		for c in cowboys:
+			c.client_update(delta)
+		for b in _client_bulls.values():
+			if is_instance_valid(b):
+				b.client_update(delta)
+
+	if multiplayer.is_server():
+		_warnings = _collect_warnings() if running else []
+	_show_warnings(_warnings if running else [])
+	if power_panel != null:
+		power_panel.visible = _charging
+	if power_bar != null:
+		power_bar.value = _charge
+
+	var mouse := get_global_mouse_position()
+	for c in cowboys:
+		c.update_visuals(delta, c == local_cowboy and _charging, _charge, mouse)
+	if _charging and (local_cowboy.state != Cowboy.State.NORMAL or local_cowboy.rope != Cowboy.Rope.IDLE):
+		_charging = false # bị húc / bị trói giữa lúc vận sức
 
 
-func _process(_delta: float) -> void:
-	time_label.text = "%.1f" % elapsed
-	progress_bar.value = get_progress()
-	if not player.is_dead:
-		camera.global_position = player.global_position
-	_update_vision()
-	match player.sync_state:
-		Player.SYNC_TOGETHER:
-			sync_label.text = "ĐỒNG LÒNG ×2"
-			sync_label.modulate = Color("7dff8a")
-		Player.SYNC_OPPOSED:
-			sync_label.text = "NGƯỢC HƯỚNG!"
-			sync_label.modulate = Color("ff4f7b")
+func _simulate_bulls(delta: float) -> void:
+	var bounds := arena_rect.grow(despawn_margin)
+	for b in bulls_root.get_children():
+		var bull := b as Bull
+		if bull.is_queued_for_deletion():
+			continue
+		bull.simulate(delta)
+		if bull.mode == Bull.Mode.RUN and not bounds.has_point(bull.global_position):
+			bull.queue_free()
+	# Bò đã báo trước: hết thời gian cảnh báo thì thả vào
+	for i in range(_pending_spawns.size() - 1, -1, -1):
+		_pending_spawns[i]["time"] -= delta
+		if _pending_spawns[i]["time"] <= 0.0:
+			_launch_bull(_pending_spawns[i]["pos"], _pending_spawns[i]["dir"])
+			_pending_spawns.remove_at(i)
+	_spawn_timer -= delta
+	if _spawn_timer <= 0.0:
+		_spawn_timer = spawn_interval * _rng.randf_range(0.7, 1.3)
+		var alive := _pending_spawns.size()
+		for b in bulls_root.get_children():
+			if not b.is_queued_for_deletion():
+				alive += 1
+		if alive < max_bulls:
+			_spawn_bull()
+
+
+## Bò vào từ một trong 4 rìa sân, chạy thẳng vuông góc với rìa đó (song song trục x hoặc y).
+## Bò chưa xuất hiện ngay mà được báo trước ở viền màn hình trong spawn_warning_time giây.
+func _spawn_bull() -> void:
+	var r := arena_rect
+	var pos := Vector2.ZERO
+	var dir := Vector2.ZERO
+	match _rng.randi_range(0, 3):
+		0:
+			pos = Vector2(_rng.randf_range(r.position.x + 60.0, r.end.x - 60.0), r.position.y - spawn_margin)
+			dir = Vector2.DOWN
+		1:
+			pos = Vector2(_rng.randf_range(r.position.x + 60.0, r.end.x - 60.0), r.end.y + spawn_margin)
+			dir = Vector2.UP
+		2:
+			pos = Vector2(r.position.x - spawn_margin, _rng.randf_range(r.position.y + 60.0, r.end.y - 60.0))
+			dir = Vector2.RIGHT
 		_:
-			sync_label.text = ""
+			pos = Vector2(r.end.x + spawn_margin, _rng.randf_range(r.position.y + 60.0, r.end.y - 60.0))
+			dir = Vector2.LEFT
+	_pending_spawns.append({"pos": pos, "dir": dir, "time": spawn_warning_time})
+
+
+func _launch_bull(pos: Vector2, dir: Vector2) -> void:
+	var bull: Bull = BULL_SCENE.instantiate()
+	_next_bull_id += 1
+	bull.bull_id = _next_bull_id
+	bull.name = "Bull_%d" % _next_bull_id
+	bulls_root.add_child(bull)
+	bull.launch(pos, dir)
+
+
+# ================================================================ input
+func _read_move() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
+
+
+func _feed_local_input() -> void:
+	if local_cowboy == null:
+		return
+	local_cowboy.input_dir = _read_move()
+	local_cowboy.input_charging = _charging
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Chỉ chơi offline mới được quay góc nhìn
-	if Network.is_online() or not running or player.is_dead:
+	if not running or local_cowboy == null or local_cowboy.is_out():
 		return
-	if event.is_action_pressed("turn"):
-		_turn(not facing_left)
-		get_viewport().set_input_as_handled()
+	if event.is_action_pressed("dive"):
+		_send_command("dive")
+	elif event.is_action_pressed("lasso"):
+		if local_cowboy.state == Cowboy.State.TIED:
+			_send_command("mash")
+		elif local_cowboy.rope == Cowboy.Rope.HOLDING:
+			_send_command("release")
+		elif local_cowboy.rope == Cowboy.Rope.IDLE and local_cowboy.state == Cowboy.State.NORMAL:
+			_charging = true
+			_charge = 0.0
+	elif event.is_action_released("lasso") and _charging:
+		_charging = false
+		_send_throw(get_global_mouse_position(), _charge)
+	elif event.is_action_pressed("release_rope"):
+		_send_command("release")
 
 
-func _request_spawn(progress: float) -> void:
-	var view := _visible_world_rect()
-	var left_edge := minf(view.position.x, arena_rect.position.x) - spawn_margin
-	var right_edge := maxf(view.end.x, arena_rect.end.x) + spawn_margin
-	var from_left := _rng.randf() < 0.5
-	var start_x := left_edge if from_left else right_edge
-	var end_x := right_edge + spawn_margin if from_left else left_edge - spawn_margin
-	var y := clampf(player.global_position.y + _rng.randf_range(-spawn_ahead, spawn_behind),
-		arena_rect.position.y + 20.0, arena_rect.end.y - 20.0)
-	var speed := lerpf(start_speed, max_speed, progress) * _rng.randf_range(0.85, 1.15)
-	_next_obstacle_id += 1
-	if Network.is_online():
-		_spawn_obstacle.rpc(_next_obstacle_id, start_x, end_x, y, speed)
+func _send_command(command: String) -> void:
+	if multiplayer.is_server():
+		_apply_command(local_cowboy, command)
 	else:
-		_spawn_obstacle(_next_obstacle_id, start_x, end_x, y, speed)
+		_rpc_command.rpc_id(1, command)
+
+
+func _send_throw(aim: Vector2, power: float) -> void:
+	if multiplayer.is_server():
+		local_cowboy.throw_rope(aim, power)
+	else:
+		_rpc_throw.rpc_id(1, aim, power)
+
+
+func _apply_command(cowboy: Cowboy, command: String) -> void:
+	match command:
+		"dive":
+			cowboy.try_dive()
+		"mash":
+			cowboy.mash()
+		"release":
+			cowboy.release_rope()
+
+
+func _cowboy_of_sender() -> Cowboy:
+	var sender := multiplayer.get_remote_sender_id()
+	for c in cowboys:
+		if c.peer_id == sender and not c.is_bot:
+			return c
+	return null
+
+
+@rpc("any_peer", "call_remote", "unreliable_ordered")
+func _rpc_input(move: Vector2, charging: bool) -> void:
+	var c := _cowboy_of_sender()
+	if c != null:
+		c.input_dir = move.limit_length(1.0)
+		c.input_charging = charging
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_command(command: String) -> void:
+	var c := _cowboy_of_sender()
+	if c != null and running:
+		_apply_command(c, command)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_throw(aim: Vector2, power: float) -> void:
+	var c := _cowboy_of_sender()
+	if c != null and running:
+		c.throw_rope(aim, power)
+
+
+# ================================================================ đồng bộ trạng thái
+func _make_snapshot() -> Array:
+	var cs := []
+	for c in cowboys:
+		cs.append(c.get_snapshot())
+	var bs := []
+	for b in bulls_root.get_children():
+		var bull := b as Bull
+		if not bull.is_queued_for_deletion():
+			bs.append([bull.bull_id, bull.global_position, bull.rotation, bull.mode])
+	return [cs, bs, _warnings]
+
+
+@rpc("authority", "call_remote", "unreliable_ordered")
+func _rpc_snapshot(data: Array) -> void:
+	var cs: Array = data[0]
+	_warnings = data[2]
+	for i in mini(cowboys.size(), cs.size()):
+		cowboys[i].apply_snapshot(cs[i])
+	var seen := {}
+	for entry in data[1]:
+		var id: int = entry[0]
+		seen[id] = true
+		var bull: Bull = _client_bulls.get(id)
+		if bull == null or not is_instance_valid(bull):
+			bull = BULL_SCENE.instantiate()
+			bull.bull_id = id
+			bull.name = "Bull_%d" % id
+			bulls_root.add_child(bull)
+			_client_bulls[id] = bull
+		bull.apply_snapshot(entry[1], entry[2], entry[3])
+	for id in _client_bulls.keys():
+		if not seen.has(id):
+			var gone: Bull = _client_bulls[id]
+			if is_instance_valid(gone):
+				gone.queue_free()
+			_client_bulls.erase(id)
+
+
+# ================================================================ thắng / thua
+func _check_end() -> void:
+	if _ended:
+		return
+	var alive: Array[int] = []
+	for i in cowboys.size():
+		if not cowboys[i].is_out():
+			alive.append(i)
+	if not Network.is_online():
+		if local_cowboy.is_out():
+			_end_round(-1, "Bạn đã hết mạng.")
+		elif alive.size() == 1:
+			_end_round(0, "Bạn là cao bồi cuối cùng trụ lại!")
+		return
+	if alive.size() <= 1:
+		var winner := alive[0] if alive.size() == 1 else -1
+		var detail := ("%s là cao bồi cuối cùng trụ lại." % cowboys[winner].display_name) if winner >= 0 else "Cả hai cùng bị loại."
+		_end_round.rpc(winner, detail)
 
 
 @rpc("authority", "call_local", "reliable")
-func _spawn_obstacle(id: int, start_x: float, end_x: float, y: float, speed: float) -> void:
-	if not running:
+func _end_round(winner_index: int, detail: String) -> void:
+	if _ended:
 		return
-	var obstacle: Obstacle = OBSTACLE_SCENE.instantiate()
-	obstacle.name = "Obstacle_%d" % id
-	obstacle.setup(Vector2(start_x, y), signf(end_x - start_x), speed, end_x)
-	obstacle.game_over.connect(player.on_game_over)
-	obstacles.add_child(obstacle)
-
-
-# ================================================================ về đích / thua
-func _on_goal_body_entered(body: Node2D) -> void:
-	print("GOAL")
-	if not running or not multiplayer.is_server() or not (body is Player) or player.is_dead:
-		return
-	if Network.is_online():
-		_finish_round.rpc(elapsed)
-	else:
-		_finish_round(elapsed)
-
-
-@rpc("authority", "call_local", "reliable")
-func _finish_round(time: float) -> void:
+	_ended = true
 	running = false
-	_stop_world()
-	result_screen.show_win(time)
-
-
-func _on_player_died() -> void:
-	running = false
-	_stop_world()
-
-
-func _stop_world() -> void:
-	for obstacle in obstacles.get_children():
-		obstacle.set_physics_process(false)
-	_show_info("")
-	# Hé lộ toàn bộ bản đồ khi trận kết thúc
-	create_tween().tween_property(vision_mask, "modulate:a", 0.0, 0.6)
+	_charging = false
+	_warnings = []
+	var won := winner_index >= 0 and cowboys[winner_index] == local_cowboy
+	result_panel.show_result("BẠN THẮNG!" if won else "BẠN THUA!", detail, won)
 
 
 func _on_peer_left() -> void:
-	if _leaving or player.is_dead or result_screen.visible:
+	if _leaving or _ended:
 		return
 	_leaving = true
 	running = false
-	_show_info("Đồng đội đã mất kết nối.\nĐang quay về phòng chờ...")
+	_show_info("Đối thủ đã mất kết nối. Đang quay về phòng chờ...")
 	await get_tree().create_timer(2.5).timeout
 	if is_inside_tree():
 		get_tree().change_scene_to_file(MENU_SCENE_PATH)
 
 
-# ================================================================ tầm nhìn hình quạt
-func _setup_view_for_role() -> void:
-	sync_label.text = ""
-	info_label.text = ""
-	if Network.is_client():
-		facing_left = false
-	_facing_angle = FACING_LEFT if facing_left else FACING_RIGHT
-	player.look(facing_left)
-	_update_side_label()
-
-
-func _update_side_label() -> void:
-	var side := "TRÁI" if facing_left else "PHẢI"
-	if not Network.is_online():
-		side_label.text = "Bạn đang nhìn bên %s · Space để quay" % side
-	else:
-		side_label.text = "Bạn chỉ thấy bên %s – báo cho đồng đội khi đá lao tới!" % side
-	side_label.modulate = Color("ffb547") if facing_left else Color("3fd6c6")
-
-
-## Quay góc nhìn, quét qua phía trên (hướng về đích) cho tự nhiên.
-func _turn(to_left: bool) -> void:
-	if to_left == facing_left:
-		return
-	facing_left = to_left
-	player.look(facing_left)
-	_update_side_label()
-	if _turn_tween != null:
-		_turn_tween.kill()
-	# trái = PI, phải = 0, phía trên = -PI/2 (≡ 3PI/2)
-	var from := wrapf(_facing_angle, 0.0, TAU) if not to_left else wrapf(_facing_angle, -PI, PI)
-	var to := TAU if not to_left else -PI
-	_facing_angle = from
-	_turn_tween = create_tween()
-	_turn_tween.tween_property(self, "_facing_angle", to, turn_time) \
-		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-
-
-func _update_vision() -> void:
-	var mat := vision_mask.material as ShaderMaterial
-	if mat == null:
-		return
-	mat.set_shader_parameter("center", player.get_global_transform_with_canvas().origin)
-	mat.set_shader_parameter("rect_size", vision_mask.size)
-	mat.set_shader_parameter("facing", _facing_angle)
-	mat.set_shader_parameter("half_angle", deg_to_rad(view_angle_degrees) * 0.5)
-
-
-# ================================================================ camera
-func _setup_camera() -> void:
-	var view := get_viewport_rect().size / camera.zoom
-	var r := arena_rect.grow_individual(camera_margin.x, camera_margin.y, camera_margin.x, camera_margin.y)
-	# Sàn hẹp hơn màn hình thì giữ camera ở giữa theo chiều đó
-	if r.size.x < view.x:
-		r = Rect2(r.get_center().x - view.x * 0.5, r.position.y, view.x, r.size.y)
-	if r.size.y < view.y:
-		r = Rect2(r.position.x, r.get_center().y - view.y * 0.5, r.size.x, view.y)
-	camera.limit_left = floori(r.position.x - 1000)
-	camera.limit_top = floori(r.position.y - 1000)
-	camera.limit_right = ceili(r.end.x + 1000)
-	camera.limit_bottom = ceili(r.end.y - 300)
-	camera.global_position = player.global_position
-	camera.reset_smoothing()
-
-
-# ================================================================ sàn đấu
-func _compute_arena() -> void:
-	if not use_ground_bounds or ground.tile_set == null:
-		return
-	var used := ground.get_used_rect()
-	if used.size == Vector2i.ZERO:
-		return
-	var half_tile := Vector2(ground.tile_set.tile_size) / 2.0
-	var top_left := ground.to_global(ground.map_to_local(used.position) - half_tile)
-	var bottom_right := ground.to_global(ground.map_to_local(used.end - Vector2i.ONE) + half_tile)
-	arena_rect = Rect2(top_left, bottom_right - top_left)
-
-
-## Nếu `border` chưa có hình va chạm nào thì tự dựng 4 bức tường bao quanh arena_rect.
-func _build_border_if_empty() -> void:
-	for child in border.get_children():
-		if child is CollisionShape2D or child is CollisionPolygon2D:
-			return
-	var t := border_thickness
-	var r := arena_rect
-	var walls := [
-		Rect2(r.position.x - t, r.position.y - t, r.size.x + 2.0 * t, t), # trên
-		Rect2(r.position.x - t, r.end.y, r.size.x + 2.0 * t, t),           # dưới
-		Rect2(r.position.x - t, r.position.y, t, r.size.y),                # trái
-		Rect2(r.end.x, r.position.y, t, r.size.y),                         # phải
-	]
-	for wall: Rect2 in walls:
-		var rect_shape := RectangleShape2D.new()
-		rect_shape.size = wall.size
-		var cs := CollisionShape2D.new()
-		cs.shape = rect_shape
-		cs.position = border.to_local(wall.get_center())
-		border.add_child(cs)
-
-
-func _visible_world_rect() -> Rect2:
-	var vp := get_viewport()
-	return vp.get_canvas_transform().affine_inverse() * vp.get_visible_rect()
-
-
-## Hình tạm khi chưa gán ảnh nền hoặc chưa vẽ tileset, để game chạy được ngay.
-#func _draw() -> void:
-	#if background.texture == null:
-		#draw_rect(arena_rect.grow(2000.0), Color("141a2e"))
-	#if ground.tile_set == null or ground.get_used_cells().is_empty():
-		#draw_rect(arena_rect, Color("222a45"))
-		#var step := 64.0
-		#var x := arena_rect.position.x + step
-		#while x < arena_rect.end.x:
-			#draw_line(Vector2(x, arena_rect.position.y), Vector2(x, arena_rect.end.y), Color("2b3456"), 1.0)
-			#x += step
-		#var y := arena_rect.position.y + step
-		#while y < arena_rect.end.y:
-			#draw_line(Vector2(arena_rect.position.x, y), Vector2(arena_rect.end.x, y), Color("2b3456"), 1.0)
-			#y += step
-		#draw_rect(arena_rect, Color("4a5684"), false, 4.0)
+# ================================================================ HUD
+func _refresh_scoreboard() -> void:
+	for i in slots.size():
+		if i >= cowboys.size():
+			slots[i].visible = false
+			continue
+		var c := cowboys[i]
+		slots[i].visible = true
+		var tag := " (bạn)" if c == local_cowboy else ""
+		slots[i].text = ("%s%s: BỊ LOẠI" % [c.display_name, tag]) if c.is_out() else ("%s%s: %d mạng" % [c.display_name, tag, c.lives])
+		slots[i].modulate = c.torso.color.lightened(0.35) if not c.is_out() else Color(1, 1, 1, 0.4)
 
 
 func _show_info(text: String) -> void:
 	info_label.text = text
+
+
+# ================================================================ kiểm tra scene
+## Báo một lần nếu game.tscn thiếu node mà code cần (thường do còn dùng game.tscn bản cũ).
+func _check_scene_nodes() -> void:
+	var missing := PackedStringArray()
+	if warnings_root == null:
+		missing.append("HUD/Warnings (Node2D, Access as Unique Name)")
+	if power_panel == null:
+		missing.append("HUD/PowerPanel (Access as Unique Name)")
+	if power_bar == null:
+		missing.append("HUD/PowerPanel/VBox/PowerBar (Range, Access as Unique Name)")
+	if not missing.is_empty():
+		push_error("game.tscn thiếu node: %s. Có thể game.tscn đang là bản cũ: hãy chép game.tscn mới (đóng tab game.tscn trong editor trước khi chép)." % ", ".join(missing))
+
+
+# ================================================================ cảnh báo viền
+## Máy chủ phòng / offline: bò sắp xuất hiện + bò đang chạy vào nhưng chưa vào hẳn trong sân.
+func _collect_warnings() -> Array:
+	var list := []
+	for p in _pending_spawns:
+		list.append([p["pos"], p["dir"]])
+	var center := arena_rect.get_center()
+	for b in bulls_root.get_children():
+		var bull := b as Bull
+		if bull == null or bull.is_queued_for_deletion() or bull.mode != Bull.Mode.RUN:
+			continue
+		if arena_rect.has_point(bull.head_position()):
+			continue
+		if (center - bull.global_position).dot(bull.velocity) <= 0.0:
+			continue # đang chạy ra ngoài, không cần cảnh báo
+		list.append([bull.global_position, bull.velocity.normalized()])
+	return list
+
+
+## Mọi máy: đặt dấu cảnh báo ở viền màn hình, gần chỗ bò sẽ chạy vào.
+func _show_warnings(list: Array) -> void:
+	if warnings_root == null:
+		return
+	while _warning_nodes.size() < list.size():
+		var w := WARNING_SCENE.instantiate() as Node2D
+		warnings_root.add_child(w)
+		_warning_nodes.append(w)
+	var view := get_viewport().get_visible_rect().size
+	var to_screen := get_viewport().get_canvas_transform()
+	for i in _warning_nodes.size():
+		var w := _warning_nodes[i]
+		w.visible = i < list.size()
+		if not w.visible:
+			continue
+		var p: Vector2 = to_screen * (list[i][0] as Vector2)
+		p.x = clampf(p.x, warning_inset, view.x - warning_inset)
+		p.y = clampf(p.y, warning_top_inset, view.y - warning_bottom_inset)
+		w.call("point", p, list[i][1])

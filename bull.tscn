@@ -1,0 +1,60 @@
+[gd_scene format=3 uid="uid://q3tmef5pyfvo"]
+
+[ext_resource type="Script" uid="uid://bbi4xcb6ivpeb" path="res://bull.gd" id="1_bull"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_1trb0"]
+radius = 24.020824
+
+[node name="Bull" type="Area2D" unique_id=384056680]
+z_index = 5
+collision_layer = 4
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_bull")
+
+[node name="Shadow" type="Polygon2D" parent="." unique_id=238925104]
+color = Color(0, 0, 0, 0.25)
+polygon = PackedVector2Array(-46, -20, 30, -20, 64, 6, 30, 30, -46, 30)
+
+[node name="Tail" type="Polygon2D" parent="." unique_id=832356838]
+color = Color(0.3, 0.16, 0.09, 1)
+polygon = PackedVector2Array(-50, -3, -66, -2, -66, 2, -50, 3)
+
+[node name="Body" type="Polygon2D" parent="." unique_id=1830991357]
+color = Color(0.45, 0.26, 0.15, 1)
+polygon = PackedVector2Array(-52, -16, -44, -25, 20, -25, 30, -16, 30, 16, 20, 25, -44, 25, -52, 16)
+
+[node name="Hump" type="Polygon2D" parent="." unique_id=664037388]
+color = Color(0.38, 0.21, 0.12, 1)
+polygon = PackedVector2Array(24, 0, 22.9, 6.9, 19.9, 12.7, 15.4, 16.6, 10, 18, 4.6, 16.6, 0.1, 12.7, -2.9, 6.9, -4, 0, -2.9, -6.9, 0.1, -12.7, 4.6, -16.6, 10, -18, 15.4, -16.6, 19.9, -12.7, 22.9, -6.9)
+
+[node name="Head" type="Area2D" parent="." unique_id=387827237]
+
+[node name="Head" type="Polygon2D" parent="Head" unique_id=618395499]
+color = Color(0.3, 0.16, 0.09, 1)
+polygon = PackedVector2Array(26, -18, 52, -15, 62, 0, 52, 15, 26, 18)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Head" unique_id=346772999]
+position = Vector2(46, 0)
+shape = SubResource("CircleShape2D_1trb0")
+
+[node name="HornL" type="Polygon2D" parent="." unique_id=2062314165]
+color = Color(0.96, 0.92, 0.8, 1)
+polygon = PackedVector2Array(42, -14, 52, -34, 60, -38, 52, -12)
+
+[node name="HornR" type="Polygon2D" parent="." unique_id=1002203472]
+color = Color(0.96, 0.92, 0.8, 1)
+polygon = PackedVector2Array(42, 14, 52, 34, 60, 38, 52, 12)
+
+[node name="Snout" type="Polygon2D" parent="." unique_id=1760320708]
+color = Color(0.78, 0.56, 0.5, 1)
+polygon = PackedVector2Array(54, -7, 63, -5, 63, 5, 54, 7)
+
+[node name="HeadPoint" type="Marker2D" parent="." unique_id=1204539352]
+position = Vector2(46, 0)
+
+[node name="HeldRing" type="Line2D" parent="." unique_id=1638971251]
+points = PackedVector2Array(70, 0, 69.2, 6.2, 66.8, 12, 63, 17, 58, 20.8, 52.2, 23.2, 46, 24, 39.8, 23.2, 34, 20.8, 29, 17, 25.2, 12, 22.8, 6.2, 22, 0, 22.8, -6.2, 25.2, -12, 29, -17, 34, -20.8, 39.8, -23.2, 46, -24, 52.2, -23.2, 58, -20.8, 63, -17, 66.8, -12, 69.2, -6.2)
+closed = true
+width = 2.0
+default_color = Color(1, 1, 1, 0.3)

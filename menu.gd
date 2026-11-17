@@ -7,8 +7,9 @@ extends Control
 ## Play: một mình → chơi offline; chủ phòng có đồng đội → bắt đầu; thành viên → sẵn sàng.
 ## Join: nhập ID của bạn bè để vào phòng họ; khi đang là thành viên thì nút thành Leave.
 
-const COLOR_LEFT := Color("ffb547")  # chủ phòng – nhìn bên trái
-const COLOR_RIGHT := Color("3fd6c6") # thành viên – nhìn bên phải
+const SceneCheck := preload("res://scene_check.gd")
+const COLOR_LEFT := Color("e4572e")  # chủ phòng – cao bồi đỏ
+const COLOR_RIGHT := Color("2bb3a3") # thành viên – cao bồi xanh
 const COLOR_EMPTY := Color(0, 0, 0, 0)
 const STATUS_COLORS := [
 	Color(0.35, 0.35, 0.35), # INFO
@@ -47,6 +48,21 @@ func _ready() -> void:
 			Network.set_status("Ván mới: bấm Ready khi bạn muốn chơi tiếp.")
 	_on_status_changed(Network.last_status, Network.last_level)
 	_refresh()
+	_check_scenes()
+
+
+## Đối chiếu các .tscn với code (scene_check.gd). Chỉ chạy một lần mỗi lần mở game.
+static var _scenes_checked := false
+func _check_scenes() -> void:
+	if _scenes_checked:
+		return
+	_scenes_checked = true
+	var problems: PackedStringArray = SceneCheck.run()
+	if problems.is_empty():
+		return
+	for p in problems:
+		push_error("[Kiểm tra scene] " + p)
+	Network.set_status("Scene và code chưa khớp (%d lỗi), xem cửa sổ Output. Lỗi đầu tiên: %s" % [problems.size(), problems[0]], 3)
 
 
 func _refresh() -> void:
@@ -73,16 +89,16 @@ func _refresh() -> void:
 	if client:
 		code_input.text = Network.room_id
 
-	# Thẻ trái luôn là chủ phòng (nhìn bên trái), thẻ phải là thành viên (nhìn bên phải)
+	# Thẻ trái luôn là chủ phòng (cao bồi đỏ), thẻ phải là thành viên (cao bồi xanh)
 	if client:
-		host_card.set_player(peer if has_peer else "Đang kết nối...", "Chủ phòng · nhìn bên trái", "",
+		host_card.set_player(peer if has_peer else "Đang kết nối...", "Chủ phòng · cao bồi đỏ", "",
 			COLOR_LEFT if has_peer else COLOR_EMPTY, false)
-		guest_card.set_player(me, "Bạn · nhìn bên phải",
+		guest_card.set_player(me, "Bạn · cao bồi xanh",
 			"Đã sẵn sàng" if Network.guest_ready else "Chưa sẵn sàng", COLOR_RIGHT, true)
 	else:
-		host_card.set_player(me, "Bạn · chủ phòng · nhìn bên trái", "", COLOR_LEFT, true)
+		host_card.set_player(me, "Bạn · chủ phòng · cao bồi đỏ", "", COLOR_LEFT, true)
 		if has_peer:
-			guest_card.set_player(peer, "Thành viên · nhìn bên phải",
+			guest_card.set_player(peer, "Thành viên · cao bồi xanh",
 				"Đã sẵn sàng" if Network.guest_ready else "Chưa sẵn sàng", COLOR_RIGHT, false)
 		else:
 			guest_card.set_player("Name", "Đang chờ người chơi thứ hai...", "", COLOR_EMPTY, false)

@@ -1,0 +1,27 @@
+; Project thử nghiệm Rodeo – mở thư mục này bằng Godot 4.3+
+
+config_version=5
+
+[application]
+
+config/name="Stay Away Together – Rodeo prototype"
+run/main_scene="res://menu.tscn"
+config/features=PackedStringArray("4.3", "GL Compatibility")
+
+[autoload]
+
+Network="*res://network.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"

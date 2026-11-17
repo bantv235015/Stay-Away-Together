@@ -1,0 +1,422 @@
+class_name Cowboy
+extends CharacterBody2D
+## Cao bồi: người chơi thật hoặc máy (chỉ có ở chế độ offline).
+##
+## Mô phỏng (simulate) chỉ chạy trên máy chủ phòng / máy offline. Người chơi điều khiển
+## bằng cách đặt input_dir, input_charging và gọi try_dive(), throw_rope(), release_rope(), mash().
+## update_visuals() chạy trên mọi máy để đổ trạng thái vào các node vẽ sẵn trong cowboy.tscn.
+
+signal lives_changed
+signal eliminated
+
+enum State { NORMAL, DIVING, RECOVERING, TIED, OUT }
+enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
+
+@export var move_speed := 260.0
+## Đi chậm lại khi đang vận sức ném dây.
+@export var charge_move_factor := 0.6
+## Đi chậm lại khi đang giữ dây một con bò (bị bò kéo nặng).
+@export_range(0.1, 1.0) var holding_move_factor := 0.45
+
+@export_group("Phi người")
+@export var dive_distance := 220.0
+@export var dive_time := 0.3
+## Thời gian đứng dậy sau khi phi người (không di chuyển được).
+@export var recover_time := 0.7
+## Đang phi người thì bò không húc trúng.
+@export var dive_immune := true
+
+@export_group("Dây thừng")
+## Giữ chuột bao lâu thì đầy lực (giây).
+@export var charge_time := 1.0
+@export var min_throw := 120.0
+@export var max_throw := 650.0
+@export var rope_speed := 1600.0
+## Bán kính thòng lọng: đầu bò / người trong bán kính này tại điểm xa nhất thì trúng.
+@export var loop_radius := 26.0
+## Bán kính quay tối thiểu khi giữ bò, để bò không đè lên người giữ.
+@export var min_hold_radius := 90.0
+## Độ dài dây tối đa khi giữ bò: người chạy xa hơn thì dây căng và kéo bò theo.
+@export var max_hold_radius := 650.0
+@export var mash_to_escape := 5
+
+@export_group("Mạng")
+@export var max_lives := 3
+## Bất tử tạm thời sau khi bị húc (giây).
+@export var invulnerable_time := 2.0
+
+@export_group("Máy (offline)")
+@export var bot_speed_factor := 0.75
+## Máy bị trói thì tự thoát sau khoảng thời gian này.
+@export var bot_tied_time := 2.5
+## Xác suất mỗi khung hình máy phi người khi bò sắp húc.
+@export var bot_dive_chance := 0.08
+
+var display_name := "Cao bồi"
+## Peer điều khiển cao bồi này (1 = chủ phòng). 0 = máy.
+var peer_id := 0
+var is_bot := false
+var arena_rect := Rect2()
+
+var lives := 3
+var state: int = State.NORMAL
+var rope: int = Rope.IDLE
+var rope_tip := Vector2.ZERO
+var held_bull: Bull = null
+var mash_count := 0
+var facing := Vector2.RIGHT
+var invulnerable := 0.0
+var input_dir := Vector2.ZERO
+var input_charging := false
+
+var _state_timer := 0.0
+var _dive_velocity := Vector2.ZERO
+var _rope_target := Vector2.ZERO
+var _bot_target := Vector2.ZERO
+var _bot_timer := 0.0
+var _net_pos := Vector2.ZERO
+var _has_net := false
+var _blink := 0.0
+
+@onready var body: Node2D = $Body
+@onready var torso: Polygon2D = $Body/Torso
+@onready var collision: CollisionShape2D = $CollisionShape2D
+@onready var hurtbox: Area2D = $Hurtbox
+@onready var hurtbox_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
+@onready var rope_line: Line2D = $Rope
+@onready var loop: Line2D = $Loop
+@onready var charge_bar: Range = $ChargeBar
+@onready var tied_mark: Node2D = $TiedMark
+@onready var tied_label: Label = $TiedLabel
+@onready var name_label: Label = $NameLabel
+
+
+func _ready() -> void:
+	add_to_group("cowboys")
+	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	_net_pos = global_position
+	_bot_target = global_position
+
+
+func setup(p_name: String, color: Color, p_peer_id: int, bot: bool, arena: Rect2) -> void:
+	display_name = p_name
+	peer_id = p_peer_id
+	is_bot = bot
+	arena_rect = arena
+	lives = max_lives
+	torso.color = color
+	name_label.text = p_name
+
+
+func hurt_radius() -> float:
+	return (hurtbox_shape.shape as CircleShape2D).radius
+
+
+func throw_distance(power: float) -> float:
+	return lerpf(min_throw, max_throw, clampf(power, 0.0, 1.0))
+
+
+func is_out() -> bool:
+	return state == State.OUT
+
+
+# ================================================================ mô phỏng (máy chủ phòng / offline)
+func simulate(delta: float) -> void:
+	if state == State.OUT:
+		return
+	invulnerable = maxf(0.0, invulnerable - delta)
+	_tick_state(delta)
+	if is_bot and state == State.NORMAL:
+		input_dir = _bot_think(delta)
+
+	match state:
+		State.NORMAL:
+			var spd := move_speed * (bot_speed_factor if is_bot else 1.0)
+			if input_charging:
+				spd *= charge_move_factor
+			if rope == Rope.HOLDING:
+				spd *= holding_move_factor
+			velocity = input_dir * spd
+			if input_dir != Vector2.ZERO:
+				facing = input_dir.normalized()
+		State.DIVING:
+			velocity = _dive_velocity
+		_:
+			velocity = Vector2.ZERO
+	move_and_slide()
+	_tick_rope(delta)
+
+
+func _tick_state(delta: float) -> void:
+	match state:
+		State.DIVING:
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				state = State.RECOVERING
+				_state_timer = recover_time
+		State.RECOVERING:
+			_state_timer -= delta
+			if _state_timer <= 0.0:
+				state = State.NORMAL
+		State.TIED:
+			if is_bot:
+				_state_timer -= delta
+				if _state_timer <= 0.0:
+					_untie()
+
+
+## Space: phi người theo hướng đang quay mặt.
+func try_dive() -> void:
+	if state != State.NORMAL:
+		return
+	state = State.DIVING
+	_state_timer = dive_time
+	_dive_velocity = facing * dive_distance / dive_time
+
+
+## Thả chuột: thòng lọng bay về phía aim, quãng đường tuỳ lực (0..1).
+func throw_rope(aim: Vector2, power: float) -> void:
+	if state != State.NORMAL or rope != Rope.IDLE:
+		return
+	var dir := aim - global_position
+	dir = dir.normalized() if dir.length() > 1.0 else facing
+	_rope_target = global_position + dir * throw_distance(power)
+	rope_tip = global_position
+	rope = Rope.FLYING
+
+
+func release_rope() -> void:
+	if rope != Rope.HOLDING:
+		return
+	if is_instance_valid(held_bull):
+		held_bull.release()
+	held_bull = null
+	rope = Rope.RETRACTING
+
+
+## Bị trói: mỗi lần click chuột trái đếm một lần.
+func mash() -> void:
+	if state != State.TIED:
+		return
+	mash_count += 1
+	if mash_count >= mash_to_escape:
+		_untie()
+
+
+func tie() -> void:
+	if state == State.OUT:
+		return
+	_drop_rope()
+	state = State.TIED
+	mash_count = 0
+	_state_timer = bot_tied_time
+	velocity = Vector2.ZERO
+
+
+func _untie() -> void:
+	state = State.NORMAL
+	mash_count = 0
+
+
+## Bị bò húc. Trả về true nếu mất mạng.
+func take_hit() -> bool:
+	if state == State.OUT or invulnerable > 0.0:
+		return false
+	if state == State.DIVING and dive_immune:
+		return false
+	lives -= 1
+	_drop_rope()
+	if lives <= 0:
+		_eliminate()
+	else:
+		invulnerable = invulnerable_time
+		state = State.RECOVERING # bị húc ngã, phải đứng dậy
+		_state_timer = recover_time
+		mash_count = 0
+	lives_changed.emit()
+	return true
+
+
+func _eliminate() -> void:
+	lives = 0
+	state = State.OUT
+	_drop_rope()
+	rope = Rope.IDLE
+	collision.set_deferred("disabled", true)
+	hurtbox.set_deferred("monitorable", false)
+	eliminated.emit()
+
+
+func _drop_rope() -> void:
+	if rope == Rope.HOLDING:
+		release_rope()
+	elif rope == Rope.FLYING:
+		rope = Rope.RETRACTING
+
+
+func _tick_rope(delta: float) -> void:
+	match rope:
+		Rope.FLYING:
+			rope_tip = rope_tip.move_toward(_rope_target, rope_speed * delta)
+			if rope_tip == _rope_target:
+				_resolve_rope()
+		Rope.HOLDING:
+			if is_instance_valid(held_bull) and held_bull.holder == self:
+				rope_tip = held_bull.head_position()
+			else:
+				held_bull = null
+				rope = Rope.RETRACTING
+		Rope.RETRACTING:
+			rope_tip = rope_tip.move_toward(global_position, rope_speed * 1.5 * delta)
+			if rope_tip.distance_to(global_position) < 6.0:
+				rope = Rope.IDLE
+
+
+## Thòng lọng tới điểm xa nhất: chỉ kiểm tra trúng tại đây.
+func _resolve_rope() -> void:
+	var best: Bull = null
+	var best_d := INF
+	for node in get_tree().get_nodes_in_group("bulls"):
+		var bull := node as Bull
+		if bull == null or not bull.can_be_caught():
+			continue
+		var d := bull.head_position().distance_to(rope_tip)
+		if d <= loop_radius + bull.head_radius() and d < best_d:
+			best = bull
+			best_d = d
+	if best != null:
+		held_bull = best
+		best.capture(self)
+		rope = Rope.HOLDING
+		return
+	for node in get_tree().get_nodes_in_group("cowboys"):
+		var other := node as Cowboy
+		if other == null or other == self or other.is_out():
+			continue
+		if other.global_position.distance_to(rope_tip) <= loop_radius + other.hurt_radius():
+			other.tie()
+			break
+	rope = Rope.RETRACTING
+
+
+# ================================================================ AI của máy
+func _bot_think(delta: float) -> Vector2:
+	# Né bò đang lao về phía mình: chạy vuông góc với hướng bò
+	var threat: Bull = null
+	var threat_d := 320.0
+	for node in get_tree().get_nodes_in_group("bulls"):
+		var bull := node as Bull
+		if bull == null or bull.velocity.length() < 1.0:
+			continue
+		var rel := global_position - bull.global_position
+		var d := rel.length()
+		if d < threat_d and bull.velocity.normalized().dot(rel / maxf(d, 1.0)) > 0.6:
+			threat = bull
+			threat_d = d
+	if threat != null:
+		var away := threat.velocity.orthogonal().normalized()
+		if away.dot(global_position - threat.global_position) < 0.0:
+			away = -away
+		facing = away
+		if threat_d < 150.0 and randf() < bot_dive_chance:
+			try_dive()
+		return away
+	# Không có nguy hiểm: lang thang tới điểm ngẫu nhiên trong sân
+	_bot_timer -= delta
+	if _bot_timer <= 0.0 or global_position.distance_to(_bot_target) < 24.0:
+		var area := arena_rect.grow(-80.0)
+		_bot_target = Vector2(randf_range(area.position.x, area.end.x), randf_range(area.position.y, area.end.y))
+		_bot_timer = randf_range(1.5, 3.0)
+	return (_bot_target - global_position).normalized()
+
+
+# ================================================================ đồng bộ mạng
+func get_snapshot() -> Array:
+	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count]
+
+
+func apply_snapshot(s: Array) -> void:
+	_net_pos = s[0]
+	if not _has_net:
+		global_position = _net_pos
+		_has_net = true
+	facing = s[1]
+	var new_state: int = s[2]
+	rope = s[3]
+	rope_tip = s[4]
+	var new_lives: int = s[5]
+	invulnerable = 1.0 if s[6] else 0.0
+	mash_count = s[7]
+	var was_out := state == State.OUT
+	state = new_state
+	if new_lives != lives:
+		lives = new_lives
+		lives_changed.emit()
+	if state == State.OUT and not was_out:
+		eliminated.emit()
+
+
+func client_update(delta: float) -> void:
+	if _has_net:
+		global_position = global_position.lerp(_net_pos, clampf(20.0 * delta, 0.0, 1.0))
+
+
+# ================================================================ hiển thị (mọi máy)
+## show_charge: đây là cao bồi của máy này và người chơi đang giữ chuột vận sức.
+## (Không hiển thị điểm rơi của dây: người chơi tự căn theo thanh lực.)
+func update_visuals(delta: float, show_charge: bool, charge: float, _mouse: Vector2) -> void:
+	if state == State.OUT:
+		visible = false
+		return
+	body.rotation = facing.angle()
+	var target_scale := Vector2.ONE
+	if state == State.DIVING:
+		target_scale = Vector2(1.35, 0.75)
+	elif state == State.RECOVERING:
+		target_scale = Vector2(0.8, 0.8)
+	body.scale = body.scale.lerp(target_scale, clampf(15.0 * delta, 0.0, 1.0))
+	_blink += delta
+	body.modulate.a = 0.3 if invulnerable > 0.0 and fmod(_blink, 0.2) < 0.1 else 1.0
+
+	var has_rope := rope != Rope.IDLE
+	rope_line.visible = has_rope
+	loop.visible = has_rope
+	if has_rope:
+		rope_line.points = PackedVector2Array([global_position, rope_tip])
+		loop.global_position = rope_tip
+
+	charge_bar.visible = show_charge
+	if show_charge:
+		charge_bar.value = charge
+
+	var tied := state == State.TIED
+	tied_mark.visible = tied
+	tied_label.visible = tied
+	if tied:
+		tied_label.text = "Bị trói!" if is_bot else "Click chuột trái %d/%d" % [mash_count, mash_to_escape]
+
+
+# ================================================================ phím điều khiển
+## Tạo Input Map nếu project chưa khai báo.
+static func ensure_input_actions() -> void:
+	var keys := {
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+		"dive": [KEY_SPACE],
+	}
+	for action in keys:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		for key in keys[action]:
+			var ev := InputEventKey.new()
+			ev.physical_keycode = key
+			InputMap.action_add_event(action, ev)
+	var buttons := {"lasso": MOUSE_BUTTON_LEFT, "release_rope": MOUSE_BUTTON_RIGHT}
+	for action in buttons:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		var mb := InputEventMouseButton.new()
+		mb.button_index = buttons[action]
+		InputMap.action_add_event(action, mb)

@@ -1,78 +1,44 @@
-# Stay Away Together – mã nguồn Godot 4.3+
+# Stay Away Together – bản thử nghiệm Rodeo (Godot 4.3+, 1920×1080)
 
-Mọi giao diện (menu, HUD, bảng Game Over, thẻ người chơi) được dựng sẵn trong các file `.tscn`
-và theme `assets/ui/menu_theme.tres`, nên bạn sửa trực tiếp bằng trình kéo thả của Godot.
-Các file `.gd` chỉ nối tín hiệu nút bấm và đổ dữ liệu vào node có sẵn; không còn dòng nào tạo node giao diện bằng code.
+Giải nén rồi mở thư mục bằng Godot (Import → chọn `project.godot`), bấm F5.
+
+**Cách cập nhật an toàn (tránh lỗi scene và code lệch nhau):**
+1. Đóng hẳn Godot.
+2. Xoá thư mục project cũ (hoặc ít nhất xoá toàn bộ file .gd, .tscn cũ và thư mục ẩn `.godot`).
+3. Giải nén thư mục này ra chỗ mới, mở `project.godot` bằng Godot, đợi import xong rồi bấm F5.
+
+Đừng chép đè từng file khi editor đang mở: editor có thể lưu đè scene cũ lên file mới,
+và class mới (Cowboy, Bull, EdgeWarning…) chưa được đăng ký nên sẽ báo "Could not find type".
+
+**Tự kiểm tra:** khi mở menu, `scene_check.gd` đối chiếu mọi .tscn với code. Nếu lệch,
+dòng trạng thái của menu chuyển đỏ và cửa sổ Output liệt kê chính xác node nào thiếu ở file nào,
+cùng các file của phiên bản cũ cần xoá (player.gd, obstacle.gd, vision_cone.gd, game_over.gd…).
+
+Autoload `Network`, màn hình 1920×1080 và phím điều khiển đã cấu hình sẵn.
+
+## Điều khiển
+- **WASD / phím mũi tên:** di chuyển
+- **Space:** phi người về hướng đang quay mặt, sau đó mất thời gian đứng dậy
+- **Giữ chuột trái:** vận sức (thanh LỰC NÉM, không hiện điểm rơi); **thả chuột:** quăng dây về phía con trỏ
+- **Chuột trái hoặc phải khi đang giữ bò:** thả dây, bò lao theo hướng tiếp tuyến
+- **Bị trói:** click chuột trái 5 lần để thoát
 
 ## Các file
-
-| File | Vai trò |
+| File | Nội dung |
 | --- | --- |
-| `network.gd` | **Autoload** `Network`: bắt tay P2P (MQTT signaling + WebRTC, ENet khi test local), phòng chờ, RPC lobby |
-| `menu.tscn` / `menu.gd` | Lobby theo bản vẽ: tiêu đề, 2 thẻ người chơi, ID phòng, logo, Play, ô nhập ID + Join |
-| `player_card.tscn` / `player_card.gd` | Thẻ profile dùng chung cho chủ phòng (trái) và thành viên (phải) |
-| `game.tscn` / `game.gd` | Màn hình chơi: bản đồ dọc, điểm xuất phát, đích, camera, đá, tầm nhìn hình quạt, HUD |
-| `vision_cone.gdshader` | Shader che tối mọi thứ ngoài hình quạt 150° trước mặt nhân vật |
-| `game_over.gd` | Gắn vào node `HUD/GameOver`: bảng VỀ ĐÍCH / GAME OVER, đếm ngược, về menu |
-| `player.tscn` / `player.gd` | Nhân vật dùng chung: di chuyển hợp lực, đồng bộ mạng, bị húc bay rồi gọi bảng Game Over |
-| `obstacle.tscn` / `obstacle.gd` | Đá bay ngang từ mép trái/phải, phát tín hiệu `game_over` khi va chạm |
-| `assets/ui/menu_theme.tres` | Theme chung: nút xám, ô nhập, khung thẻ viền đen, chữ đen |
-| `assets/ui/avatar.svg`, `logo.svg` | Hình avatar và logo tạm theo bản vẽ, thay bằng hình của bạn |
+| `game.tscn` / `game.gd` | Sân, hàng rào, 4 chỗ cao bồi, HUD; sinh bò, nhận input, đồng bộ mạng, thắng thua |
+| `cowboy.tscn` / `cowboy.gd` | Cao bồi: di chuyển, phi người, dây thừng, bị trói, mạng, AI máy |
+| `bull.tscn` / `bull.gd` | Bò tót: chạy thẳng, bị bắt thì quay vòng, thả thì lao theo tiếp tuyến |
+| `result_screen.gd` | Bảng kết quả (node `HUD/ResultPanel` trong game.tscn) |
+| `edge_warning.tscn` / `edge_warning.gd` | Dấu cảnh báo ở viền màn hình khi bò sắp chạy vào |
+| `scene_check.gd` | Tự kiểm tra scene có khớp với code không (chạy khi mở menu) |
+| `menu.*`, `player_card.*`, `network.gd`, `assets/ui/` | Giữ nguyên từ bản trước (chỉ đổi chữ vai trò) |
 
-## Cài đặt
+## Thông số chỉnh trong Inspector
+- **Game:** `max_bulls`, `spawn_interval`, `offline_bot_count`, …
+- **Cowboy** (mở cowboy.tscn): tốc độ, phi người (`dive_*`, `recover_time`), dây (`charge_time`, `min_throw`, `max_throw`, `loop_radius`, `min_hold_radius`, `mash_to_escape`), `max_lives`, AI máy.
+- **Bull** (mở bull.tscn): `speed`, `release_grace`.
+- Kích thước sân = node `Arena` (ColorRect) trong game.tscn; hàng rào là 4 StaticBody2D trong `Fences`.
 
-1. Chép tất cả (kể cả thư mục `assets/`) vào `res://`, ghi đè file cũ.
-2. **Project Settings → Globals → Autoload**: Path `res://network.gd`, Node Name `Network`.
-3. **Application → Run → Main Scene**: `res://menu.tscn`.
-4. **Display → Window**: 1280 × 720, Stretch Mode `canvas_items`.
-5. Phím Space (`turn`) và các phím di chuyển tự được thêm vào Input Map khi chạy; bạn cũng có thể tự khai báo trong Project Settings → Input Map.
-6. Gán sprite cho `Player/Sprite2D`, `Obstacle/Sprite2D`, `Game/background`, vẽ sàn bằng TileSet trên `Game/ground`.
-
-## Luật chơi
-
-- **Mục tiêu:** đi từ `StartPoint` (đáy bản đồ) lên tới `Goal` (đỉnh bản đồ). Chạm đá là thua.
-- **Tầm nhìn hình quạt 150°:** online, chủ phòng nhìn sang trái và thành viên nhìn sang phải. Offline chỉ có một người chơi, bấm **Space** để quay góc nhìn trái ↔ phải (góc nhìn quét qua phía trên).
-- **Điều khiển:** offline dùng WASD hoặc phím mũi tên, tốc độ `offline_speed`. Online thì hướng của hai người cộng lại: cùng hướng ×2, ngược hướng đứng yên.
-- **Camera** đi theo nhân vật và dừng ở mép bản đồ (giới hạn tính từ sàn đấu + `camera_margin`).
-- **Độ khó** tăng theo quãng đường đã đi: đá ra dày hơn và bay nhanh hơn khi càng gần đích. Thanh dọc bên phải màn hình cho biết đã đi được bao nhiêu.
-
-## Bản đồ, xuất phát và đích
-
-- Vẽ sàn dạng dọc (cao hơn rộng) bằng TileSet trên `ground`. Script tự lấy giới hạn sàn từ các ô đã vẽ.
-- `auto_layout` (bật sẵn) tự đặt `StartPoint` ở đáy và `Goal` ở đỉnh sàn. Tắt nó trong Inspector của `Game` nếu muốn tự kéo hai node này.
-- Kích thước vùng đích là `Goal/Shape` (RectangleShape2D); hình hiển thị là `Goal/Banner` và `Goal/GoalLabel`, sửa thoải mái trong editor.
-- Tham số tầm nhìn: `view_angle_degrees`, `turn_time` trên node `Game`. Bán kính vùng luôn sáng quanh nhân vật, độ mờ mép và màu tối nằm ở `VisionLayer/VisionMask` → Material → Shader Parameters.
-
-## Cách menu hoạt động
-
-- Mở game là máy tự mở phòng riêng; ID hiện ngay ở `IdButton` (bấm vào để sao chép).
-- **Play**: một mình → chơi offline. Chủ phòng có đồng đội → nút hiện "Waiting..." cho tới khi đồng đội Ready, rồi thành "Play" để bắt đầu. Thành viên → nút là "Ready" / "Cancel".
-- **Join**: nhập ID của bạn bè rồi bấm Join. Khi đang là thành viên, nút đổi thành "Leave" để quay về phòng của mình.
-- Thẻ trái luôn là chủ phòng (nhìn bên trái), thẻ phải là thành viên (nhìn bên phải). Tên của bạn có nền xám, bấm vào để đổi tên.
-
-## Sửa giao diện bằng editor
-
-- Script tìm node bằng **Unique Name** (dấu `%`), nên bạn được kéo node sang chỗ khác, bọc thêm container… miễn giữ đúng tên và bật "Access as Unique Name".
-  - menu.tscn: `%HostCard`, `%GuestCard`, `%IdButton`, `%PlayButton`, `%CodeInput`, `%JoinButton`, `%StatusLabel`
-  - player_card.tscn: `%Avatar`, `%NameEdit`, `%RoleLabel`, `%StatusLabel`
-  - game.tscn: `%VisionMask`, `%TimeLabel`, `%SideLabel`, `%SyncLabel`, `%InfoLabel`, `%ProgressBar`, `%GameOver`, `%LoseTitle`, `%WinTitle`, `%ScoreLabel`, `%HintLabel`
-- Node tìm theo đường dẫn (không được đổi tên hoặc chuyển chỗ): trong game.tscn là `ground`, `background`, `border`, `StartPoint`, `Goal`, `Obstacles`, `Player`, `Camera`; trong player.tscn là `Sprite2D`, `CollisionShape2D`; trong obstacle.tscn là `Sprite2D`, `CollisionPolygon2D`.
-- Màu nút, khung thẻ, màu chữ: mở `assets/ui/menu_theme.tres` bằng Theme Editor.
-- Bảng Game Over: `Player` có thuộc tính **Game Over Screen** trỏ tới `HUD/GameOver`. Nếu di chuyển node này, kéo lại vào ô đó trong Inspector.
-
-## Collision layer
-
-| Node | Layer | Mask |
-| --- | --- | --- |
-| border | 1 | (không) |
-| Player | 2 | 1 |
-| Obstacle | 3 | 2 |
-| Goal | (không) | 2 |
-
-Z index: background −10, ground −5, Obstacles 10, Player 100. Tầm nhìn nằm ở CanvasLayer 5, HUD ở CanvasLayer 10.
-
-## Test online
-
-- **Một máy:** Debug → Customize Run Instances → Enable Multiple Instances = 2. Desktop không có WebRTC nên game tự dùng ENet qua localhost: cửa sổ 2 nhập ID của cửa sổ 1 rồi Join.
-- **Qua Internet:** cài plugin **webrtc-native** từ AssetLib (desktop) hoặc export Web (host HTTPS). TURN công cộng `openrelay.metered.ca` có thể ngừng hoạt động; nếu hai mạng khác nhau không nối được, thay thông tin TURN của bạn trong `ICE_SERVERS` (network.gd).
-- Vào phòng không thành công sau 20 giây thì máy tự quay về phòng của mình.
+## Test online trên một máy
+Debug → Customize Run Instances → Enable Multiple Instances = 2. Cửa sổ 2 nhập ID của cửa sổ 1 → Join → Ready → cửa sổ 1 bấm Play.

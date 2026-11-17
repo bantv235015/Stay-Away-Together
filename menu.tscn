@@ -1,9 +1,9 @@
-[gd_scene format=3 uid="uid://q5ao4epcrby4"]
+[gd_scene load_steps=7 format=3]
 
-[ext_resource type="Script" uid="uid://c4r6313p3p3ac" path="res://menu.gd" id="1_menu"]
-[ext_resource type="Theme" uid="uid://b0e2k2i5e4q4v" path="res://assets/ui/menu_theme.tres" id="2_theme"]
+[ext_resource type="Script" path="res://menu.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://assets/ui/menu_theme.tres" id="2_theme"]
 [ext_resource type="PackedScene" path="res://player_card.tscn" id="3_card"]
-[ext_resource type="Texture2D" uid="uid://dj55rsfywy4jn" path="res://assets/ui/chain2.svg" id="4_4hy44"]
+[ext_resource type="Texture2D" path="res://assets/ui/logo.svg" id="4_logo"]
 
 [sub_resource type="SystemFont" id="SystemFont_bold"]
 font_names = PackedStringArray("Noto Sans", "Open Sans", "Segoe UI", "Arial", "Sans-Serif")
@@ -11,7 +11,7 @@ font_weight = 700
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_id"]
 
-[node name="Menu" type="Control" unique_id=2043185542]
+[node name="Menu" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,55 +21,57 @@ grow_vertical = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="." unique_id=541303526]
+[node name="Background" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+color = Color(1, 1, 1, 1)
 
-[node name="Layout" type="MarginContainer" parent="." unique_id=63548938]
+[node name="Layout" type="MarginContainer" parent="."]
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
+anchors_preset = -1
+anchor_right = 0.6667
+anchor_bottom = 0.6667
 grow_horizontal = 2
 grow_vertical = 2
+scale = Vector2(1.5, 1.5)
 theme_override_constants/margin_left = 60
 theme_override_constants/margin_top = 56
 theme_override_constants/margin_right = 60
 theme_override_constants/margin_bottom = 40
 
-[node name="VBox" type="VBoxContainer" parent="Layout" unique_id=1781583226]
+[node name="VBox" type="VBoxContainer" parent="Layout"]
 layout_mode = 2
 theme_override_constants/separation = 36
 
-[node name="Title" type="Label" parent="Layout/VBox" unique_id=745676943]
+[node name="Title" type="Label" parent="Layout/VBox"]
 layout_mode = 2
 theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 76
 text = "Stay Away Together"
 horizontal_alignment = 1
 
-[node name="Body" type="HBoxContainer" parent="Layout/VBox" unique_id=1645787338]
+[node name="Body" type="HBoxContainer" parent="Layout/VBox"]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 110
 alignment = 1
 
-[node name="HostCard" parent="Layout/VBox/Body" unique_id=674450043 instance=ExtResource("3_card")]
+[node name="HostCard" parent="Layout/VBox/Body" instance=ExtResource("3_card")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="Center" type="VBoxContainer" parent="Layout/VBox/Body" unique_id=1010993058]
+[node name="Center" type="VBoxContainer" parent="Layout/VBox/Body"]
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
 size_flags_vertical = 0
 theme_override_constants/separation = 14
 
-[node name="IdButton" type="Button" parent="Layout/VBox/Body/Center" unique_id=2097899139]
+[node name="IdButton" type="Button" parent="Layout/VBox/Body/Center"]
 unique_name_in_owner = true
 layout_mode = 2
 tooltip_text = "Bấm để sao chép ID phòng"
@@ -78,20 +80,20 @@ mouse_default_cursor_shape = 2
 theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = SubResource("StyleBoxEmpty_id")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_id")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_id")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_id")
 text = "ID:...."
 alignment = 0
 
-[node name="Logo" type="TextureRect" parent="Layout/VBox/Body/Center" unique_id=1021058903]
+[node name="Logo" type="TextureRect" parent="Layout/VBox/Body/Center"]
 custom_minimum_size = Vector2(240, 110)
 layout_mode = 2
 size_flags_horizontal = 4
-texture = ExtResource("4_4hy44")
+texture = ExtResource("4_logo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PlayButton" type="Button" parent="Layout/VBox/Body/Center" unique_id=1918311103]
+[node name="PlayButton" type="Button" parent="Layout/VBox/Body/Center"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
@@ -99,13 +101,13 @@ size_flags_horizontal = 4
 focus_mode = 0
 text = "Play"
 
-[node name="JoinRow" type="HBoxContainer" parent="Layout/VBox/Body/Center" unique_id=939435374]
+[node name="JoinRow" type="HBoxContainer" parent="Layout/VBox/Body/Center"]
 custom_minimum_size = Vector2(180, 40)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_constants/separation = 0
 
-[node name="CodeInput" type="LineEdit" parent="Layout/VBox/Body/Center/JoinRow" unique_id=789049529]
+[node name="CodeInput" type="LineEdit" parent="Layout/VBox/Body/Center/JoinRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -113,19 +115,19 @@ placeholder_text = "..."
 alignment = 1
 max_length = 12
 
-[node name="Divider" type="ColorRect" parent="Layout/VBox/Body/Center/JoinRow" unique_id=1746358827]
+[node name="Divider" type="ColorRect" parent="Layout/VBox/Body/Center/JoinRow"]
 custom_minimum_size = Vector2(3, 0)
 layout_mode = 2
 color = Color(0, 0, 0, 1)
 
-[node name="JoinButton" type="Button" parent="Layout/VBox/Body/Center/JoinRow" unique_id=211017313]
+[node name="JoinButton" type="Button" parent="Layout/VBox/Body/Center/JoinRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
 focus_mode = 0
 text = "Join"
 
-[node name="StatusLabel" type="Label" parent="Layout/VBox/Body/Center" unique_id=1993278237]
+[node name="StatusLabel" type="Label" parent="Layout/VBox/Body/Center"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(300, 0)
 layout_mode = 2
@@ -133,7 +135,7 @@ theme_override_font_sizes/font_size = 14
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="GuestCard" parent="Layout/VBox/Body" unique_id=1233307136 instance=ExtResource("3_card")]
+[node name="GuestCard" parent="Layout/VBox/Body" instance=ExtResource("3_card")]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 0
