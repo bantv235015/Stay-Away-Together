@@ -398,7 +398,7 @@ static func ensure_input_actions() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-		"dive": [KEY_SPACE],
+		"dive": [KEY_SPACE, KEY_ENTER],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

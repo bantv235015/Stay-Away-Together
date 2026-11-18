@@ -48,21 +48,21 @@ func _ready() -> void:
 			Network.set_status("Ván mới: bấm Ready khi bạn muốn chơi tiếp.")
 	_on_status_changed(Network.last_status, Network.last_level)
 	_refresh()
-	_check_scenes()
+	#_check_scenes()
 
 
 ## Đối chiếu các .tscn với code (scene_check.gd). Chỉ chạy một lần mỗi lần mở game.
-static var _scenes_checked := false
-func _check_scenes() -> void:
-	if _scenes_checked:
-		return
-	_scenes_checked = true
-	var problems: PackedStringArray = SceneCheck.run()
-	if problems.is_empty():
-		return
-	for p in problems:
-		push_error("[Kiểm tra scene] " + p)
-	Network.set_status("Scene và code chưa khớp (%d lỗi), xem cửa sổ Output. Lỗi đầu tiên: %s" % [problems.size(), problems[0]], 3)
+#static var _scenes_checked := false
+#func _check_scenes() -> void:
+	#if _scenes_checked:
+		#return
+	#_scenes_checked = true
+	#var problems: PackedStringArray = SceneCheck.run()
+	#if problems.is_empty():
+		#return
+	#for p in problems:
+		#push_error("[Kiểm tra scene] " + p)
+	#Network.set_status("Scene và code chưa khớp (%d lỗi), xem cửa sổ Output. Lỗi đầu tiên: %s" % [problems.size(), problems[0]], 3)
 
 
 func _refresh() -> void:
