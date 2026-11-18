@@ -101,7 +101,7 @@ func _refresh() -> void:
 			guest_card.set_player(peer, "Thành viên · cao bồi xanh",
 				"Đã sẵn sàng" if Network.guest_ready else "Chưa sẵn sàng", COLOR_RIGHT, false)
 		else:
-			guest_card.set_player("Name", "Đang chờ người chơi thứ hai...", "", COLOR_EMPTY, false)
+			guest_card.set_player("...", "Đang chờ người chơi thứ hai...", "", COLOR_EMPTY, false)
 
 
 func _on_play_pressed() -> void:

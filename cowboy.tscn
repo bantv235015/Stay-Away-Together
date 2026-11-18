@@ -1,12 +1,20 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene format=3 uid="uid://dfapclkfyyavw"]
 
-[ext_resource type="Script" path="res://cowboy.gd" id="1_cowboy"]
+[ext_resource type="Script" uid="uid://b41xdlmwpkm" path="res://cowboy.gd" id="1_cowboy"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hurt"]
 radius = 20.0
+
+[sub_resource type="Gradient" id="Gradient_under"]
+colors = PackedColorArray(0, 0, 0, 0.6, 0, 0, 0, 0.6)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_under"]
+gradient = SubResource("Gradient_under")
+width = 128
+height = 8
 
 [sub_resource type="Gradient" id="Gradient_power"]
 offsets = PackedFloat32Array(0, 0.55, 1)
@@ -17,60 +25,50 @@ gradient = SubResource("Gradient_power")
 width = 128
 height = 8
 
-[sub_resource type="Gradient" id="Gradient_under"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0, 0, 0, 0.6, 0, 0, 0, 0.6)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_under"]
-gradient = SubResource("Gradient_under")
-width = 128
-height = 8
-
 [sub_resource type="LabelSettings" id="LabelSettings_name"]
 font_size = 18
 outline_size = 6
 outline_color = Color(0, 0, 0, 0.85)
 
-[node name="Cowboy" type="CharacterBody2D"]
+[node name="Cowboy" type="CharacterBody2D" unique_id=1271663416]
 collision_layer = 2
-collision_mask = 1
 motion_mode = 1
 script = ExtResource("1_cowboy")
 
-[node name="Shadow" type="Polygon2D" parent="."]
+[node name="Shadow" type="Polygon2D" parent="." unique_id=1130876688]
 color = Color(0, 0, 0, 0.25)
-polygon = PackedVector2Array(22.0, 8.0, 20.3, 13.4, 15.6, 17.9, 8.4, 20.9, 0.0, 22.0, -8.4, 20.9, -15.6, 17.9, -20.3, 13.4, -22.0, 8.0, -20.3, 2.6, -15.6, -1.9, -8.4, -4.9, -0.0, -6.0, 8.4, -4.9, 15.6, -1.9, 20.3, 2.6)
+polygon = PackedVector2Array(22, 8, 20.3, 13.4, 15.6, 17.9, 8.4, 20.9, 0, 22, -8.4, 20.9, -15.6, 17.9, -20.3, 13.4, -22, 8, -20.3, 2.6, -15.6, -1.9, -8.4, -4.9, 0, -6, 8.4, -4.9, 15.6, -1.9, 20.3, 2.6)
 
-[node name="Body" type="Node2D" parent="."]
+[node name="Body" type="Node2D" parent="." unique_id=2074316835]
 
-[node name="Torso" type="Polygon2D" parent="Body"]
+[node name="Torso" type="Polygon2D" parent="Body" unique_id=1171230915]
 color = Color(0.894, 0.341, 0.18, 1)
-polygon = PackedVector2Array(18.0, 0.0, 17.1, 5.6, 14.6, 10.6, 10.6, 14.6, 5.6, 17.1, 0.0, 18.0, -5.6, 17.1, -10.6, 14.6, -14.6, 10.6, -17.1, 5.6, -18.0, 0.0, -17.1, -5.6, -14.6, -10.6, -10.6, -14.6, -5.6, -17.1, -0.0, -18.0, 5.6, -17.1, 10.6, -14.6, 14.6, -10.6, 17.1, -5.6)
+polygon = PackedVector2Array(18, 0, 17.1, 5.6, 14.6, 10.6, 10.6, 14.6, 5.6, 17.1, 0, 18, -5.6, 17.1, -10.6, 14.6, -14.6, 10.6, -17.1, 5.6, -18, 0, -17.1, -5.6, -14.6, -10.6, -10.6, -14.6, -5.6, -17.1, 0, -18, 5.6, -17.1, 10.6, -14.6, 14.6, -10.6, 17.1, -5.6)
 
-[node name="FacingArrow" type="Polygon2D" parent="Body"]
+[node name="FacingArrow" type="Polygon2D" parent="Body" unique_id=927641935]
 color = Color(1, 1, 1, 0.95)
 polygon = PackedVector2Array(20, -8, 34, 0, 20, 8)
 
-[node name="HatBrim" type="Polygon2D" parent="Body"]
+[node name="HatBrim" type="Polygon2D" parent="Body" unique_id=1390157158]
 color = Color(0.478, 0.29, 0.13, 1)
-polygon = PackedVector2Array(15.0, 0.0, 13.9, 5.0, 10.6, 9.2, 5.7, 12.0, 0.0, 13.0, -5.7, 12.0, -10.6, 9.2, -13.9, 5.0, -15.0, 0.0, -13.9, -5.0, -10.6, -9.2, -5.7, -12.0, -0.0, -13.0, 5.7, -12.0, 10.6, -9.2, 13.9, -5.0)
+polygon = PackedVector2Array(15, 0, 13.9, 5, 10.6, 9.2, 5.7, 12, 0, 13, -5.7, 12, -10.6, 9.2, -13.9, 5, -15, 0, -13.9, -5, -10.6, -9.2, -5.7, -12, 0, -13, 5.7, -12, 10.6, -9.2, 13.9, -5)
 
-[node name="HatTop" type="Polygon2D" parent="Body"]
+[node name="HatTop" type="Polygon2D" parent="Body" unique_id=1345272643]
 color = Color(0.36, 0.21, 0.09, 1)
-polygon = PackedVector2Array(8.0, 0.0, 6.9, 4.0, 4.0, 6.9, 0.0, 8.0, -4.0, 6.9, -6.9, 4.0, -8.0, 0.0, -6.9, -4.0, -4.0, -6.9, -0.0, -8.0, 4.0, -6.9, 6.9, -4.0)
+polygon = PackedVector2Array(8, 0, 6.9, 4, 4, 6.9, 0, 8, -4, 6.9, -6.9, 4, -8, 0, -6.9, -4, -4, -6.9, 0, -8, 4, -6.9, 6.9, -4)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=265148764]
 shape = SubResource("CircleShape2D_body")
 
-[node name="Hurtbox" type="Area2D" parent="."]
+[node name="Hurtbox" type="Area2D" parent="." unique_id=1781150525]
 collision_layer = 4
 collision_mask = 0
 monitoring = false
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox" unique_id=2067156186]
 shape = SubResource("CircleShape2D_hurt")
 
-[node name="Rope" type="Line2D" parent="."]
+[node name="Rope" type="Line2D" parent="." unique_id=918929779]
 visible = false
 top_level = true
 z_index = 20
@@ -78,16 +76,16 @@ points = PackedVector2Array(0, 0, 0, 0)
 width = 4.0
 default_color = Color(0.3, 0.17, 0.07, 1)
 
-[node name="Loop" type="Line2D" parent="."]
+[node name="Loop" type="Line2D" parent="." unique_id=1750523516]
 visible = false
 top_level = true
 z_index = 20
-points = PackedVector2Array(18.0, 0.0, 16.6, 6.9, 12.7, 12.7, 6.9, 16.6, 0.0, 18.0, -6.9, 16.6, -12.7, 12.7, -16.6, 6.9, -18.0, 0.0, -16.6, -6.9, -12.7, -12.7, -6.9, -16.6, -0.0, -18.0, 6.9, -16.6, 12.7, -12.7, 16.6, -6.9)
+points = PackedVector2Array(18, 0, 16.6, 6.9, 12.7, 12.7, 6.9, 16.6, 0, 18, -6.9, 16.6, -12.7, 12.7, -16.6, 6.9, -18, 0, -16.6, -6.9, -12.7, -12.7, -6.9, -16.6, 0, -18, 6.9, -16.6, 12.7, -12.7, 16.6, -6.9)
 closed = true
 width = 4.0
 default_color = Color(0.3, 0.17, 0.07, 1)
 
-[node name="ChargeBar" type="TextureProgressBar" parent="."]
+[node name="ChargeBar" type="TextureProgressBar" parent="." unique_id=715945750]
 visible = false
 z_index = 30
 offset_left = -40.0
@@ -101,27 +99,27 @@ nine_patch_stretch = true
 texture_under = SubResource("GradientTexture2D_under")
 texture_progress = SubResource("GradientTexture2D_power")
 
-[node name="TiedMark" type="Node2D" parent="."]
+[node name="TiedMark" type="Node2D" parent="." unique_id=1874102655]
 visible = false
 z_index = 5
 
-[node name="Coil" type="Line2D" parent="TiedMark"]
-points = PackedVector2Array(24.0, 0.0, 22.2, 9.2, 17.0, 17.0, 9.2, 22.2, 0.0, 24.0, -9.2, 22.2, -17.0, 17.0, -22.2, 9.2, -24.0, 0.0, -22.2, -9.2, -17.0, -17.0, -9.2, -22.2, -0.0, -24.0, 9.2, -22.2, 17.0, -17.0, 22.2, -9.2)
+[node name="Coil" type="Line2D" parent="TiedMark" unique_id=1940331563]
+points = PackedVector2Array(24, 0, 22.2, 9.2, 17, 17, 9.2, 22.2, 0, 24, -9.2, 22.2, -17, 17, -22.2, 9.2, -24, 0, -22.2, -9.2, -17, -17, -9.2, -22.2, 0, -24, 9.2, -22.2, 17, -17, 22.2, -9.2)
 closed = true
 width = 4.0
 default_color = Color(0.3, 0.17, 0.07, 1)
 
-[node name="Wrap1" type="Line2D" parent="TiedMark"]
+[node name="Wrap1" type="Line2D" parent="TiedMark" unique_id=1440672287]
 points = PackedVector2Array(-22, -12, 22, 10)
 width = 4.0
 default_color = Color(0.3, 0.17, 0.07, 1)
 
-[node name="Wrap2" type="Line2D" parent="TiedMark"]
+[node name="Wrap2" type="Line2D" parent="TiedMark" unique_id=2124745365]
 points = PackedVector2Array(-22, 10, 22, -12)
 width = 4.0
 default_color = Color(0.3, 0.17, 0.07, 1)
 
-[node name="TiedLabel" type="Label" parent="."]
+[node name="TiedLabel" type="Label" parent="." unique_id=2019348934]
 visible = false
 z_index = 30
 offset_left = -140.0
@@ -132,7 +130,7 @@ text = "Click chuột trái 0/5"
 label_settings = SubResource("LabelSettings_name")
 horizontal_alignment = 1
 
-[node name="NameLabel" type="Label" parent="."]
+[node name="NameLabel" type="Label" parent="." unique_id=164009925]
 z_index = 30
 offset_left = -120.0
 offset_top = 24.0

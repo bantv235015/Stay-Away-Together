@@ -1,26 +1,14 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene format=3 uid="uid://ctnm85urypj38"]
 
-[ext_resource type="Script" path="res://game.gd" id="1_game"]
-[ext_resource type="PackedScene" path="res://cowboy.tscn" id="2_cowboy"]
-[ext_resource type="Script" path="res://result_screen.gd" id="3_result"]
+[ext_resource type="Script" uid="uid://da6f66pso15v3" path="res://game.gd" id="1_game"]
+[ext_resource type="PackedScene" uid="uid://dfapclkfyyavw" path="res://cowboy.tscn" id="2_cowboy"]
+[ext_resource type="Script" uid="uid://cfi7uua4e3ws2" path="res://result_screen.gd" id="3_result"]
 
-[sub_resource type="Gradient" id="Gradient_power"]
-offsets = PackedFloat32Array(0, 0.55, 1)
-colors = PackedColorArray(1, 0.9, 0.3, 1, 1, 0.55, 0.15, 1, 0.95, 0.18, 0.18, 1)
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
+size = Vector2(1728, 24)
 
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_power"]
-gradient = SubResource("Gradient_power")
-width = 256
-height = 16
-
-[sub_resource type="Gradient" id="Gradient_under"]
-offsets = PackedFloat32Array(0, 1)
-colors = PackedColorArray(0, 0, 0, 0.55, 0, 0, 0, 0.55)
-
-[sub_resource type="GradientTexture2D" id="GradientTexture2D_under"]
-gradient = SubResource("Gradient_under")
-width = 256
-height = 16
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_v"]
+size = Vector2(24, 880)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_power_panel"]
 content_margin_left = 18.0
@@ -33,22 +21,33 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
-size = Vector2(1728, 24)
+[sub_resource type="Gradient" id="Gradient_under"]
+colors = PackedColorArray(0, 0, 0, 0.55, 0, 0, 0, 0.55)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_v"]
-size = Vector2(24, 880)
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_under"]
+gradient = SubResource("Gradient_under")
+width = 256
+height = 16
 
-[node name="Game" type="Node2D"]
+[sub_resource type="Gradient" id="Gradient_power"]
+offsets = PackedFloat32Array(0, 0.55, 1)
+colors = PackedColorArray(1, 0.9, 0.3, 1, 1, 0.55, 0.15, 1, 0.95, 0.18, 0.18, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_power"]
+gradient = SubResource("Gradient_power")
+width = 256
+height = 16
+
+[node name="Game" type="Node2D" unique_id=590576127]
 script = ExtResource("1_game")
 
-[node name="Ground" type="ColorRect" parent="."]
+[node name="Ground" type="ColorRect" parent="." unique_id=144078365]
 offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 color = Color(0.62, 0.48, 0.3, 1)
 
-[node name="Arena" type="ColorRect" parent="."]
+[node name="Arena" type="ColorRect" parent="." unique_id=2000312311]
 offset_left = 120.0
 offset_top = 150.0
 offset_right = 1800.0
@@ -56,65 +55,53 @@ offset_bottom = 1030.0
 mouse_filter = 2
 color = Color(0.85, 0.72, 0.48, 1)
 
-[node name="CenterRing" type="Line2D" parent="."]
-position = Vector2(960.0, 590.0)
-points = PackedVector2Array(160.0, 0.0, 158.0, 25.0, 152.2, 49.4, 142.6, 72.6, 129.4, 94.0, 113.1, 113.1, 94.0, 129.4, 72.6, 142.6, 49.4, 152.2, 25.0, 158.0, 0.0, 160.0, -25.0, 158.0, -49.4, 152.2, -72.6, 142.6, -94.0, 129.4, -113.1, 113.1, -129.4, 94.0, -142.6, 72.6, -152.2, 49.4, -158.0, 25.0, -160.0, 0.0, -158.0, -25.0, -152.2, -49.4, -142.6, -72.6, -129.4, -94.0, -113.1, -113.1, -94.0, -129.4, -72.6, -142.6, -49.4, -152.2, -25.0, -158.0, -0.0, -160.0, 25.0, -158.0, 49.4, -152.2, 72.6, -142.6, 94.0, -129.4, 113.1, -113.1, 129.4, -94.0, 142.6, -72.6, 152.2, -49.4, 158.0, -25.0)
+[node name="CenterRing" type="Line2D" parent="." unique_id=1271231132]
+position = Vector2(960, 590)
+points = PackedVector2Array(160, 0, 158, 25, 152.2, 49.4, 142.6, 72.6, 129.4, 94, 113.1, 113.1, 94, 129.4, 72.6, 142.6, 49.4, 152.2, 25, 158, 0, 160, -25, 158, -49.4, 152.2, -72.6, 142.6, -94, 129.4, -113.1, 113.1, -129.4, 94, -142.6, 72.6, -152.2, 49.4, -158, 25, -160, 0, -158, -25, -152.2, -49.4, -142.6, -72.6, -129.4, -94, -113.1, -113.1, -94, -129.4, -72.6, -142.6, -49.4, -152.2, -25, -158, 0, -160, 25, -158, 49.4, -152.2, 72.6, -142.6, 94, -129.4, 113.1, -113.1, 129.4, -94, 142.6, -72.6, 152.2, -49.4, 158, -25)
 closed = true
 width = 4.0
 default_color = Color(0.75, 0.6, 0.38, 1)
 
-[node name="Fences" type="Node2D" parent="."]
+[node name="Fences" type="Node2D" parent="." unique_id=698926159]
 
-[node name="FenceTop" type="StaticBody2D" parent="Fences"]
-position = Vector2(960.0, 138.0)
+[node name="FenceTop" type="StaticBody2D" parent="Fences" unique_id=710735090]
+position = Vector2(960, 138)
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape2D" parent="Fences/FenceTop"]
+[node name="Shape" type="CollisionShape2D" parent="Fences/FenceTop" unique_id=1738583655]
 shape = SubResource("RectangleShape2D_h")
 
-[node name="Visual" type="ColorRect" parent="Fences/FenceTop"]
+[node name="Visual" type="ColorRect" parent="Fences/FenceTop" unique_id=1671569867]
 offset_left = -864.0
 offset_top = -12.0
 offset_right = 864.0
 offset_bottom = 12.0
 mouse_filter = 2
 color = Color(0.42, 0.26, 0.13, 1)
-[node name="FenceBottom" type="StaticBody2D" parent="Fences"]
-position = Vector2(960.0, 1042.0)
+
+[node name="FenceBottom" type="StaticBody2D" parent="Fences" unique_id=275741114]
+position = Vector2(960, 1042)
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape2D" parent="Fences/FenceBottom"]
+[node name="Shape" type="CollisionShape2D" parent="Fences/FenceBottom" unique_id=1683217303]
 shape = SubResource("RectangleShape2D_h")
 
-[node name="Visual" type="ColorRect" parent="Fences/FenceBottom"]
+[node name="Visual" type="ColorRect" parent="Fences/FenceBottom" unique_id=1021652021]
 offset_left = -864.0
 offset_top = -12.0
 offset_right = 864.0
 offset_bottom = 12.0
 mouse_filter = 2
 color = Color(0.42, 0.26, 0.13, 1)
-[node name="FenceLeft" type="StaticBody2D" parent="Fences"]
-position = Vector2(108.0, 590.0)
+
+[node name="FenceLeft" type="StaticBody2D" parent="Fences" unique_id=1067551687]
+position = Vector2(108, 590)
 collision_mask = 0
 
-[node name="Shape" type="CollisionShape2D" parent="Fences/FenceLeft"]
+[node name="Shape" type="CollisionShape2D" parent="Fences/FenceLeft" unique_id=241948248]
 shape = SubResource("RectangleShape2D_v")
 
-[node name="Visual" type="ColorRect" parent="Fences/FenceLeft"]
-offset_left = -12.0
-offset_top = -440.0
-offset_right = 12.0
-offset_bottom = 440.0
-mouse_filter = 2
-color = Color(0.42, 0.26, 0.13, 1)
-[node name="FenceRight" type="StaticBody2D" parent="Fences"]
-position = Vector2(1812.0, 590.0)
-collision_mask = 0
-
-[node name="Shape" type="CollisionShape2D" parent="Fences/FenceRight"]
-shape = SubResource("RectangleShape2D_v")
-
-[node name="Visual" type="ColorRect" parent="Fences/FenceRight"]
+[node name="Visual" type="ColorRect" parent="Fences/FenceLeft" unique_id=1927092136]
 offset_left = -12.0
 offset_top = -440.0
 offset_right = 12.0
@@ -122,26 +109,41 @@ offset_bottom = 440.0
 mouse_filter = 2
 color = Color(0.42, 0.26, 0.13, 1)
 
-[node name="Bulls" type="Node2D" parent="."]
+[node name="FenceRight" type="StaticBody2D" parent="Fences" unique_id=2044615451]
+position = Vector2(1812, 590)
+collision_mask = 0
 
-[node name="Cowboys" type="Node2D" parent="."]
+[node name="Shape" type="CollisionShape2D" parent="Fences/FenceRight" unique_id=1111220187]
+shape = SubResource("RectangleShape2D_v")
 
-[node name="Cowboy1" parent="Cowboys" instance=ExtResource("2_cowboy")]
+[node name="Visual" type="ColorRect" parent="Fences/FenceRight" unique_id=1710881460]
+offset_left = -12.0
+offset_top = -440.0
+offset_right = 12.0
+offset_bottom = 440.0
+mouse_filter = 2
+color = Color(0.42, 0.26, 0.13, 1)
+
+[node name="Bulls" type="Node2D" parent="." unique_id=1063420665]
+
+[node name="Cowboys" type="Node2D" parent="." unique_id=1157796037]
+
+[node name="Cowboy1" parent="Cowboys" unique_id=203704529 instance=ExtResource("2_cowboy")]
 position = Vector2(520, 590)
 
-[node name="Cowboy2" parent="Cowboys" instance=ExtResource("2_cowboy")]
+[node name="Cowboy2" parent="Cowboys" unique_id=845257838 instance=ExtResource("2_cowboy")]
 position = Vector2(1400, 590)
 
-[node name="Cowboy3" parent="Cowboys" instance=ExtResource("2_cowboy")]
+[node name="Cowboy3" parent="Cowboys" unique_id=1519427070 instance=ExtResource("2_cowboy")]
 position = Vector2(960, 330)
 
-[node name="Cowboy4" parent="Cowboys" instance=ExtResource("2_cowboy")]
+[node name="Cowboy4" parent="Cowboys" unique_id=827553469 instance=ExtResource("2_cowboy")]
 position = Vector2(960, 850)
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=449286740]
 layer = 10
 
-[node name="TopBar" type="HBoxContainer" parent="HUD"]
+[node name="TopBar" type="HBoxContainer" parent="HUD" unique_id=1779452057]
 anchors_preset = 10
 anchor_right = 1.0
 offset_top = 14.0
@@ -150,7 +152,7 @@ grow_horizontal = 2
 theme_override_constants/separation = 70
 alignment = 1
 
-[node name="Slot1" type="Label" parent="HUD/TopBar"]
+[node name="Slot1" type="Label" parent="HUD/TopBar" unique_id=600900605]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -158,7 +160,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "Cao bồi 1: 3 mạng"
 
-[node name="Slot2" type="Label" parent="HUD/TopBar"]
+[node name="Slot2" type="Label" parent="HUD/TopBar" unique_id=417620695]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -166,7 +168,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "Cao bồi 2: 3 mạng"
 
-[node name="Slot3" type="Label" parent="HUD/TopBar"]
+[node name="Slot3" type="Label" parent="HUD/TopBar" unique_id=520898601]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -174,7 +176,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "Cao bồi 3: 3 mạng"
 
-[node name="Slot4" type="Label" parent="HUD/TopBar"]
+[node name="Slot4" type="Label" parent="HUD/TopBar" unique_id=1431354769]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -182,7 +184,7 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 26
 text = "Cao bồi 4: 3 mạng"
 
-[node name="HintLabel" type="Label" parent="HUD"]
+[node name="HintLabel" type="Label" parent="HUD" unique_id=1204035807]
 unique_name_in_owner = true
 anchors_preset = 12
 anchor_top = 1.0
@@ -198,7 +200,7 @@ theme_override_font_sizes/font_size = 18
 text = "WASD / phím mũi tên: di chuyển · Space: phi người · Giữ chuột trái: vận sức, thả: quăng dây · Chuột trái/phải khi đang giữ bò: thả dây"
 horizontal_alignment = 1
 
-[node name="InfoLabel" type="Label" parent="HUD"]
+[node name="InfoLabel" type="Label" parent="HUD" unique_id=2090931279]
 unique_name_in_owner = true
 anchors_preset = 10
 anchor_right = 1.0
@@ -210,10 +212,10 @@ theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 40
 horizontal_alignment = 1
 
-[node name="Warnings" type="Node2D" parent="HUD"]
+[node name="Warnings" type="Node2D" parent="HUD" unique_id=594069964]
 unique_name_in_owner = true
 
-[node name="PowerPanel" type="PanelContainer" parent="HUD"]
+[node name="PowerPanel" type="PanelContainer" parent="HUD" unique_id=1645434098]
 unique_name_in_owner = true
 visible = false
 anchors_preset = 7
@@ -230,12 +232,12 @@ grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_power_panel")
 
-[node name="VBox" type="VBoxContainer" parent="HUD/PowerPanel"]
+[node name="VBox" type="VBoxContainer" parent="HUD/PowerPanel" unique_id=1258853685]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 6
 
-[node name="PowerTitle" type="Label" parent="HUD/PowerPanel/VBox"]
+[node name="PowerTitle" type="Label" parent="HUD/PowerPanel/VBox" unique_id=1392927101]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
 theme_override_constants/outline_size = 6
@@ -243,7 +245,7 @@ theme_override_font_sizes/font_size = 22
 text = "LỰC NÉM"
 horizontal_alignment = 1
 
-[node name="PowerBar" type="TextureProgressBar" parent="HUD/PowerPanel/VBox"]
+[node name="PowerBar" type="TextureProgressBar" parent="HUD/PowerPanel/VBox" unique_id=1514298368]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(540, 28)
 layout_mode = 2
@@ -254,26 +256,27 @@ nine_patch_stretch = true
 texture_under = SubResource("GradientTexture2D_under")
 texture_progress = SubResource("GradientTexture2D_power")
 
-[node name="Scale" type="HBoxContainer" parent="HUD/PowerPanel/VBox"]
+[node name="Scale" type="HBoxContainer" parent="HUD/PowerPanel/VBox" unique_id=647758159]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="Near" type="Label" parent="HUD/PowerPanel/VBox/Scale"]
+[node name="Near" type="Label" parent="HUD/PowerPanel/VBox/Scale" unique_id=528753700]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "Gần"
 
-[node name="Far" type="Label" parent="HUD/PowerPanel/VBox/Scale"]
+[node name="Far" type="Label" parent="HUD/PowerPanel/VBox/Scale" unique_id=1416999767]
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 16
 text = "Xa"
 horizontal_alignment = 2
 
-[node name="ResultPanel" type="Control" parent="HUD"]
+[node name="ResultPanel" type="Control" parent="HUD" unique_id=2001712499]
 unique_name_in_owner = true
 visible = false
+layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -282,7 +285,7 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_result")
 
-[node name="Dim" type="ColorRect" parent="HUD/ResultPanel"]
+[node name="Dim" type="ColorRect" parent="HUD/ResultPanel" unique_id=107699641]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -292,7 +295,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0, 0, 0, 0.65)
 
-[node name="Center" type="CenterContainer" parent="HUD/ResultPanel"]
+[node name="Center" type="CenterContainer" parent="HUD/ResultPanel" unique_id=1259308134]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -301,11 +304,11 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="HUD/ResultPanel/Center"]
+[node name="VBox" type="VBoxContainer" parent="HUD/ResultPanel/Center" unique_id=460977676]
 layout_mode = 2
 theme_override_constants/separation = 16
 
-[node name="ResultTitle" type="Label" parent="HUD/ResultPanel/Center/VBox"]
+[node name="ResultTitle" type="Label" parent="HUD/ResultPanel/Center/VBox" unique_id=156673127]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 0.85)
@@ -314,14 +317,14 @@ theme_override_font_sizes/font_size = 110
 text = "BẠN THẮNG!"
 horizontal_alignment = 1
 
-[node name="ResultDetail" type="Label" parent="HUD/ResultPanel/Center/VBox"]
+[node name="ResultDetail" type="Label" parent="HUD/ResultPanel/Center/VBox" unique_id=1334222612]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 38
 text = "..."
 horizontal_alignment = 1
 
-[node name="ResultHint" type="Label" parent="HUD/ResultPanel/Center/VBox"]
+[node name="ResultHint" type="Label" parent="HUD/ResultPanel/Center/VBox" unique_id=1020343678]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0.7)
 layout_mode = 2

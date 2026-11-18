@@ -13,7 +13,7 @@ extends Area2D
 
 enum Mode { RUN, HELD }
 
-@export var speed := 300.0
+@export var speed := 500.0
 ## Sau khi được thả, bò không húc người vừa thả trong khoảng thời gian này (giây).
 @export var release_grace := 0.6
 
@@ -108,14 +108,14 @@ func simulate(delta: float) -> void:
 
 
 func _check_hits() -> void:
-	for area in get_overlapping_areas():
-		var cowboy := area.get_parent() as Cowboy
-		if cowboy == null or cowboy == holder:
+	for body in get_overlapping_bodies():
+		var cowboy := body as Cowboy
+		if cowboy == null: # or cowboy == holder:
 			continue
-		if cowboy == _grace_cowboy and _grace > 0.0:
-			continue
+		#if cowboy == _grace_cowboy and _grace > 0.0:
+			#continue
+		print("hit")
 		cowboy.take_hit()
-
 
 # ================================================================ máy thành viên
 func apply_snapshot(pos: Vector2, rot: float, snapshot_mode: int) -> void:
