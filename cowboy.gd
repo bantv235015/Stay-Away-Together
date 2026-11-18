@@ -23,8 +23,6 @@ enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
 @export var dive_time := 0.3
 ## Thời gian đứng dậy sau khi phi người (không di chuyển được).
 @export var recover_time := 0.7
-## Đang phi người thì bò không húc trúng.
-@export var dive_immune := true
 
 @export_group("Dây thừng")
 ## Giữ chuột bao lâu thì đầy lực (giây).
@@ -221,8 +219,6 @@ func _untie() -> void:
 ## Bị bò húc. Trả về true nếu mất mạng.
 func take_hit() -> bool:
 	if state == State.OUT or invulnerable > 0.0:
-		return false
-	if state == State.DIVING and dive_immune:
 		return false
 	lives -= 1
 	_drop_rope()

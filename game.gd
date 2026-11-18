@@ -1,13 +1,4 @@
 extends Node2D
-## Màn hình chơi Rodeo: hai cao bồi dùng dây thừng điều khiển bò tót húc đối phương.
-##
-## • Máy chủ phòng (hoặc máy offline) mô phỏng toàn bộ: cao bồi, dây thừng, bò tót.
-## • Máy thành viên gửi input lên, nhận snapshot trạng thái ~30 lần/giây để hiển thị.
-## • Offline: 1 người chơi + offline_bot_count cao bồi máy (chỉ biết chạy, không quăng dây).
-## • Sân, hàng rào, cao bồi, HUD đều vẽ sẵn trong game.tscn; bò tót sinh từ bull.tscn.
-## • Trước khi thả một con bò, viền màn hình hiện dấu cảnh báo (edge_warning.tscn) ở chỗ
-##   bò sắp chạy vào trong spawn_warning_time giây; dấu còn hiện tới khi bò vào hẳn trong sân.
-## • Thanh lực HUD/PowerPanel hiện khi người chơi giữ chuột vận sức.
 
 const BULL_SCENE := preload("res://bull.tscn")
 const WARNING_SCENE := preload("res://edge_warning.tscn")
@@ -19,7 +10,7 @@ const BOT_COLOR := Color("8d99ae")
 @export_group("Bò tót")
 ## Số bò tối đa trong sân cùng lúc.
 @export var max_bulls := 4
-@export var spawn_interval := 1.6
+@export var spawn_interval := 2
 @export var first_spawn_delay := 1.5
 ## Bò xuất hiện cách rìa sân bao xa (bên ngoài hàng rào).
 @export var spawn_margin := 90.0

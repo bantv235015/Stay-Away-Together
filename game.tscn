@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://da6f66pso15v3" path="res://game.gd" id="1_game"]
 [ext_resource type="PackedScene" uid="uid://dfapclkfyyavw" path="res://cowboy.tscn" id="2_cowboy"]
 [ext_resource type="Script" uid="uid://cfi7uua4e3ws2" path="res://result_screen.gd" id="3_result"]
+[ext_resource type="PackedScene" uid="uid://q3tmef5pyfvo" path="res://bull.tscn" id="4_fc0e3"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_h"]
 size = Vector2(1728, 24)
@@ -42,12 +43,14 @@ height = 16
 script = ExtResource("1_game")
 
 [node name="Ground" type="ColorRect" parent="." unique_id=144078365]
+visible = false
 offset_right = 1920.0
 offset_bottom = 1080.0
 mouse_filter = 2
 color = Color(0.62, 0.48, 0.3, 1)
 
 [node name="Arena" type="ColorRect" parent="." unique_id=2000312311]
+visible = false
 offset_left = 120.0
 offset_top = 150.0
 offset_right = 1800.0
@@ -56,6 +59,7 @@ mouse_filter = 2
 color = Color(0.85, 0.72, 0.48, 1)
 
 [node name="CenterRing" type="Line2D" parent="." unique_id=1271231132]
+visible = false
 position = Vector2(960, 590)
 points = PackedVector2Array(160, 0, 158, 25, 152.2, 49.4, 142.6, 72.6, 129.4, 94, 113.1, 113.1, 94, 129.4, 72.6, 142.6, 49.4, 152.2, 25, 158, 0, 160, -25, 158, -49.4, 152.2, -72.6, 142.6, -94, 129.4, -113.1, 113.1, -129.4, 94, -142.6, 72.6, -152.2, 49.4, -158, 25, -160, 0, -158, -25, -152.2, -49.4, -142.6, -72.6, -129.4, -94, -113.1, -113.1, -94, -129.4, -72.6, -142.6, -49.4, -152.2, -25, -158, 0, -160, 25, -158, 49.4, -152.2, 72.6, -142.6, 94, -129.4, 113.1, -113.1, 129.4, -94, 142.6, -72.6, 152.2, -49.4, 158, -25)
 closed = true
@@ -69,9 +73,11 @@ position = Vector2(960, 138)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape2D" parent="Fences/FenceTop" unique_id=1738583655]
+visible = false
 shape = SubResource("RectangleShape2D_h")
 
 [node name="Visual" type="ColorRect" parent="Fences/FenceTop" unique_id=1671569867]
+visible = false
 offset_left = -864.0
 offset_top = -12.0
 offset_right = 864.0
@@ -84,9 +90,11 @@ position = Vector2(960, 1042)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape2D" parent="Fences/FenceBottom" unique_id=1683217303]
+visible = false
 shape = SubResource("RectangleShape2D_h")
 
 [node name="Visual" type="ColorRect" parent="Fences/FenceBottom" unique_id=1021652021]
+visible = false
 offset_left = -864.0
 offset_top = -12.0
 offset_right = 864.0
@@ -99,9 +107,11 @@ position = Vector2(108, 590)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape2D" parent="Fences/FenceLeft" unique_id=241948248]
+visible = false
 shape = SubResource("RectangleShape2D_v")
 
 [node name="Visual" type="ColorRect" parent="Fences/FenceLeft" unique_id=1927092136]
+visible = false
 offset_left = -12.0
 offset_top = -440.0
 offset_right = 12.0
@@ -114,9 +124,11 @@ position = Vector2(1812, 590)
 collision_mask = 0
 
 [node name="Shape" type="CollisionShape2D" parent="Fences/FenceRight" unique_id=1111220187]
+visible = false
 shape = SubResource("RectangleShape2D_v")
 
 [node name="Visual" type="ColorRect" parent="Fences/FenceRight" unique_id=1710881460]
+visible = false
 offset_left = -12.0
 offset_top = -440.0
 offset_right = 12.0
@@ -331,3 +343,7 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Quay về phòng chờ sau 4 giây..."
 horizontal_alignment = 1
+
+[node name="Bull" parent="." unique_id=384056680 instance=ExtResource("4_fc0e3")]
+visible = false
+position = Vector2(677, 424)
