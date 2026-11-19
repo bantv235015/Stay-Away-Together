@@ -124,8 +124,8 @@ func simulate(delta: float) -> void:
 		return
 	invulnerable = maxf(0.0, invulnerable - delta)
 	_tick_state(delta)
-	if is_bot and state == State.NORMAL:
-		input_dir = _bot_think(delta)
+	#if is_bot and state == State.NORMAL:
+		#input_dir = _bot_think(delta)
 
 	match state:
 		State.NORMAL:
