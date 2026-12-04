@@ -1,140 +1,283 @@
-[gd_scene format=3 uid="uid://c0s61e7t2vt7i"]
+[gd_scene format=3 uid="uid://cylryk30xa8av"]
 
 [ext_resource type="Script" uid="uid://c4r6313p3p3ac" path="res://menu.gd" id="1_menu"]
-[ext_resource type="Theme" uid="uid://d4jjcufoqpwy0" path="res://assets/ui/menu_theme.tres" id="2_theme"]
-[ext_resource type="PackedScene" uid="uid://b5rvmbamgotrx" path="res://player_card.tscn" id="3_card"]
-[ext_resource type="Texture2D" uid="uid://dj55rsfywy4jn" path="res://assets/ui/chain2.svg" id="4_4hy44"]
+[ext_resource type="Texture2D" uid="uid://hu5na32j6tqx" path="res://assets/ui/western/background.png" id="3_bg"]
+[ext_resource type="Texture2D" uid="uid://bpnq1vna6f74t" path="res://assets/ui/western/cowboy_front_body.png" id="4_front_body"]
+[ext_resource type="Texture2D" uid="uid://dtn775trjnmgg" path="res://assets/ui/western/cactus.png" id="5_cactus"]
+[ext_resource type="PackedScene" uid="uid://ww2r3mswngd6" path="res://player_card.tscn" id="6_card"]
+[ext_resource type="Texture2D" uid="uid://dogvoa30alosp" path="res://assets/ui/western/sign_post.png" id="7_post"]
+[ext_resource type="Texture2D" uid="uid://bnb2kxs6fl5gp" path="res://assets/ui/western/sign_arrow_normal.png" id="8_h1wq0"]
+[ext_resource type="Texture2D" uid="uid://d37bk1ailms6j" path="res://assets/ui/western/sign_arrow_pressed.png" id="9_dwrpx"]
+[ext_resource type="Texture2D" uid="uid://d1dj406ov6uc3" path="res://assets/ui/western/sign_board_hover.png" id="10_g7jxm"]
+[ext_resource type="Texture2D" uid="uid://olfk3t2ad3tp" path="res://assets/ui/western/sign_arrow_hover.png" id="10_h1wq0"]
+[ext_resource type="Texture2D" uid="uid://dudqcleeu2hy6" path="res://assets/ui/western/sign_board_normal.png" id="11_oxnod"]
+[ext_resource type="Texture2D" uid="uid://byywu2jfhpnun" path="res://assets/ui/western/sign_board_pressed.png" id="12_gd0jp"]
+[ext_resource type="Texture2D" uid="uid://75uq51sbd76d" path="res://assets/ui/western/divider.png" id="14_4ndjb"]
+[ext_resource type="Texture2D" uid="uid://dodenxkabff6x" path="res://assets/ui/western/bull.png" id="14_bull"]
+[ext_resource type="Texture2D" uid="uid://bcwqw4s4kdkqs" path="res://assets/ui/western/tumbleweed.png" id="15_gd0jp"]
+[ext_resource type="Texture2D" uid="uid://x3jx4ajufx1r" path="res://assets/ui/western/cowboy_front_color.png" id="16_front_color"]
 
-[sub_resource type="SystemFont" id="SystemFont_bold"]
-font_names = PackedStringArray("Noto Sans", "Open Sans", "Segoe UI", "Arial", "Sans-Serif")
-font_weight = 700
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_arrow_n"]
+content_margin_left = 28.0
+content_margin_top = 4.0
+content_margin_right = 76.0
+content_margin_bottom = 8.0
+texture = ExtResource("8_h1wq0")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 64.0
+texture_margin_bottom = 20.0
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_id"]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_arrow_p"]
+content_margin_left = 28.0
+content_margin_top = 8.0
+content_margin_right = 76.0
+content_margin_bottom = 4.0
+texture = ExtResource("9_dwrpx")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 64.0
+texture_margin_bottom = 20.0
 
-[node name="Menu" type="Control" unique_id=1478711228]
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_arrow_h"]
+content_margin_left = 28.0
+content_margin_top = 4.0
+content_margin_right = 76.0
+content_margin_bottom = 8.0
+texture = ExtResource("10_h1wq0")
+texture_margin_left = 24.0
+texture_margin_top = 20.0
+texture_margin_right = 64.0
+texture_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_dwrpx"]
+texture = ExtResource("11_oxnod")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_g7jxm"]
+texture = ExtResource("12_gd0jp")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_jspdm"]
+texture = ExtResource("10_g7jxm")
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_oxnod"]
+texture = ExtResource("11_oxnod")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_none"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_join_pressed"]
+bg_color = Color(0, 0, 0, 0.22)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_join_hover"]
+bg_color = Color(1, 0.95, 0.8, 0.16)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_status_paper"]
+content_margin_left = 28.0
+content_margin_top = 12.0
+content_margin_right = 28.0
+content_margin_bottom = 14.0
+texture_margin_left = 20.0
+texture_margin_top = 20.0
+texture_margin_right = 20.0
+texture_margin_bottom = 20.0
+
+[sub_resource type="Animation" id="Animation_reset"]
+
+[sub_resource type="Animation" id="Animation_ambient"]
+
+[sub_resource type="AnimationLibrary" id="AnimationLibrary_menu"]
+_data = {
+&"RESET": SubResource("Animation_reset"),
+&"ambient": SubResource("Animation_ambient")
+}
+
+[node name="Menu" type="Control" unique_id=825452128]
+texture_filter = 1
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("2_theme")
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="." unique_id=759808481]
+[node name="Background" type="TextureRect" parent="." unique_id=302375848]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("3_bg")
+expand_mode = 1
 
-[node name="Layout" type="MarginContainer" parent="." unique_id=260623444]
-layout_mode = 1
-anchors_preset = -1
-anchor_right = 0.6667
-anchor_bottom = 0.6667
-grow_horizontal = 2
-grow_vertical = 2
-scale = Vector2(1.5, 1.5)
-theme_override_constants/margin_left = 60
-theme_override_constants/margin_top = 56
-theme_override_constants/margin_right = 60
-theme_override_constants/margin_bottom = 40
-
-[node name="VBox" type="VBoxContainer" parent="Layout" unique_id=1702581176]
-layout_mode = 2
-theme_override_constants/separation = 36
-
-[node name="Title" type="Label" parent="Layout/VBox" unique_id=356186785]
-layout_mode = 2
-theme_override_fonts/font = SubResource("SystemFont_bold")
-theme_override_font_sizes/font_size = 76
-text = "Stay Away Together"
-horizontal_alignment = 1
-
-[node name="Body" type="HBoxContainer" parent="Layout/VBox" unique_id=728040806]
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 110
-alignment = 1
-
-[node name="HostCard" parent="Layout/VBox/Body" unique_id=914126386 instance=ExtResource("3_card")]
+[node name="GuestCard" parent="." unique_id=272138993 instance=ExtResource("6_card")]
 unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 0
+layout_mode = 0
+offset_left = 1040.0
+offset_top = 56.0
+offset_right = 1460.0
+offset_bottom = 676.0
+scale = Vector2(0.75, 0.75)
 
-[node name="Center" type="VBoxContainer" parent="Layout/VBox/Body" unique_id=1775083662]
-custom_minimum_size = Vector2(300, 0)
-layout_mode = 2
-size_flags_vertical = 0
-theme_override_constants/separation = 14
+[node name="Body" parent="GuestCard/Content/Sprite" parent_id_path=PackedInt32Array(272138993, 479688453) index="0" unique_id=1129584581]
+texture = ExtResource("4_front_body")
 
-[node name="IdButton" type="Button" parent="Layout/VBox/Body/Center" unique_id=924858666]
+[node name="Avatar" parent="GuestCard/Content/Sprite" parent_id_path=PackedInt32Array(272138993, 479688453) index="1" unique_id=1598553949]
+texture = ExtResource("16_front_color")
+
+[node name="SignPost" type="TextureRect" parent="." unique_id=1572048386]
+layout_mode = 0
+offset_left = 1344.0
+offset_top = 480.0
+offset_right = 1384.0
+offset_bottom = 1080.0
+mouse_filter = 2
+texture = ExtResource("7_post")
+
+[node name="IdButton" type="Button" parent="." unique_id=2119916580]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_left = 1272.0
+offset_top = 500.0
+offset_right = 1608.0
+offset_bottom = 572.0
 tooltip_text = "Bấm để sao chép ID phòng"
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_fonts/font = SubResource("SystemFont_bold")
 theme_override_font_sizes/font_size = 40
-theme_override_styles/normal = SubResource("StyleBoxEmpty_id")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_id")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_id")
-text = "ID:...."
+theme_override_styles/normal = SubResource("StyleBoxTexture_arrow_n")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_arrow_p")
+theme_override_styles/hover = SubResource("StyleBoxTexture_arrow_h")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_arrow_n")
+text = "ID: ...."
 alignment = 0
 
-[node name="Logo" type="TextureRect" parent="Layout/VBox/Body/Center" unique_id=878778567]
-custom_minimum_size = Vector2(240, 110)
-layout_mode = 2
-size_flags_horizontal = 4
-texture = ExtResource("4_4hy44")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="PlayButton" type="Button" parent="Layout/VBox/Body/Center" unique_id=547491831]
+[node name="PlayButton" type="Button" parent="." unique_id=517343854]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 40)
-layout_mode = 2
-size_flags_horizontal = 4
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 616.0
+offset_right = 1534.0
+offset_bottom = 752.0
 focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 48
+theme_override_styles/normal = SubResource("StyleBoxTexture_dwrpx")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_g7jxm")
+theme_override_styles/hover = SubResource("StyleBoxTexture_jspdm")
 text = "Play"
 
-[node name="JoinRow" type="HBoxContainer" parent="Layout/VBox/Body/Center" unique_id=1440089528]
-custom_minimum_size = Vector2(180, 40)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_constants/separation = 0
+[node name="JoinBoard" type="PanelContainer" parent="." unique_id=1840194194]
+layout_mode = 0
+offset_left = 1150.0
+offset_top = 796.0
+offset_right = 1550.0
+offset_bottom = 932.0
+theme_override_styles/panel = SubResource("StyleBoxTexture_oxnod")
 
-[node name="CodeInput" type="LineEdit" parent="Layout/VBox/Body/Center/JoinRow" unique_id=284748979]
+[node name="JoinRow" type="HBoxContainer" parent="JoinBoard" unique_id=597412232]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="CodeInput" type="LineEdit" parent="JoinBoard/JoinRow" unique_id=818900178]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-placeholder_text = "..."
+theme_override_font_sizes/font_size = 48
+theme_override_styles/normal = SubResource("StyleBoxEmpty_none")
+theme_override_styles/read_only = SubResource("StyleBoxEmpty_none")
+placeholder_text = "......"
 alignment = 1
 max_length = 12
 
-[node name="Divider" type="ColorRect" parent="Layout/VBox/Body/Center/JoinRow" unique_id=974499262]
-custom_minimum_size = Vector2(3, 0)
+[node name="Divider" type="TextureRect" parent="JoinBoard/JoinRow" unique_id=226869613]
+custom_minimum_size = Vector2(8, 0)
 layout_mode = 2
-color = Color(0, 0, 0, 1)
+mouse_filter = 2
+texture = ExtResource("14_4ndjb")
+expand_mode = 1
 
-[node name="JoinButton" type="Button" parent="Layout/VBox/Body/Center/JoinRow" unique_id=1908150729]
+[node name="JoinButton" type="Button" parent="JoinBoard/JoinRow" unique_id=710533644]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 0)
+custom_minimum_size = Vector2(112, 0)
 layout_mode = 2
 focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 48
+theme_override_styles/normal = SubResource("StyleBoxEmpty_none")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_join_pressed")
+theme_override_styles/hover = SubResource("StyleBoxFlat_join_hover")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_none")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_none")
 text = "Join"
 
-[node name="StatusLabel" type="Label" parent="Layout/VBox/Body/Center" unique_id=1792675064]
+[node name="HostCard" parent="." unique_id=1266753088 instance=ExtResource("6_card")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(300, 0)
+layout_mode = 0
+offset_left = 450.0
+offset_top = 252.0
+offset_right = 870.0
+offset_bottom = 872.0
+
+[node name="StatusPaper" type="PanelContainer" parent="." unique_id=1070046835]
+layout_mode = 1
+anchors_preset = -1
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 468.0
+offset_top = -112.0
+offset_right = 1108.0
+offset_bottom = -16.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxTexture_status_paper")
+
+[node name="StatusLabel" type="Label" parent="StatusPaper" unique_id=105630324]
+unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 14
+theme_override_colors/font_color = Color(0.35, 0.35, 0.35, 1)
+theme_override_constants/outline_size = 0
+theme_override_font_sizes/font_size = 30
+text = "Status"
 horizontal_alignment = 1
+vertical_alignment = 1
 autowrap_mode = 3
 
-[node name="GuestCard" parent="Layout/VBox/Body" unique_id=1599472912 instance=ExtResource("3_card")]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 0
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1480504830]
+libraries/ = SubResource("AnimationLibrary_menu")
+autoplay = &"ambient"
+
+[node name="Outline" type="Control" parent="." unique_id=1806622312]
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Tumbleweed2" type="TextureRect" parent="Outline" unique_id=1344249263]
+layout_mode = 0
+offset_left = 822.0
+offset_top = 454.0
+offset_right = 1076.0
+offset_bottom = 708.0
+pivot_offset = Vector2(68, 68)
+mouse_filter = 2
+texture = ExtResource("15_gd0jp")
+
+[node name="Bull" type="TextureRect" parent="Outline" unique_id=1810155101]
+layout_mode = 0
+offset_top = 744.0
+offset_right = 416.0
+offset_bottom = 1080.0
+mouse_filter = 2
+texture = ExtResource("14_bull")
+
+[node name="Cactus" type="TextureRect" parent="Outline" unique_id=2068554691]
+layout_mode = 0
+offset_left = 1674.0
+offset_top = 286.0
+offset_right = 1862.0
+offset_bottom = 646.0
+mouse_filter = 2
+texture = ExtResource("5_cactus")
+
+[editable path="GuestCard"]

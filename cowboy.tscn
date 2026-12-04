@@ -1,6 +1,96 @@
 [gd_scene format=3 uid="uid://dfapclkfyyavw"]
 
 [ext_resource type="Script" uid="uid://b41xdlmwpkm" path="res://cowboy.gd" id="1_cowboy"]
+[ext_resource type="Texture2D" uid="uid://ts15pg6o1a7g" path="res://sprite/animation/idle/cowboy_idle_01.png" id="2_44x66"]
+[ext_resource type="Texture2D" uid="uid://byt0uxie34phf" path="res://sprite/animation/walk/cowboy_walk_01.png" id="2_kaynv"]
+[ext_resource type="Texture2D" uid="uid://bhnj5ailjyq7" path="res://sprite/animation/walk/cowboy_walk_02.png" id="3_0hls4"]
+[ext_resource type="Texture2D" uid="uid://bh8jxoouolnsy" path="res://sprite/animation/idle/cowboy_idle_02.png" id="3_xm2ri"]
+[ext_resource type="Texture2D" uid="uid://bpwq5qcmh24gb" path="res://sprite/animation/walk/cowboy_walk_03.png" id="4_1eksc"]
+[ext_resource type="Texture2D" uid="uid://dxot3vlths5ix" path="res://sprite/animation/idle/cowboy_idle_03.png" id="4_ylhwc"]
+[ext_resource type="Texture2D" uid="uid://dkwk433pw0yv6" path="res://sprite/animation/idle/cowboy_idle_04.png" id="5_1j3ce"]
+[ext_resource type="Texture2D" uid="uid://ks20qaebfq1h" path="res://sprite/animation/walk/cowboy_walk_04.png" id="5_7spyh"]
+[ext_resource type="Texture2D" uid="uid://di8dpwlknee4b" path="res://sprite/animation/walk/cowboy_walk_05.png" id="6_44x66"]
+[ext_resource type="Texture2D" uid="uid://wpyx574ggmgj" path="res://sprite/animation/walk/cowboy_walk_06.png" id="7_xm2ri"]
+[ext_resource type="Texture2D" uid="uid://mjae4vm2tupn" path="res://sprite/animation/walk/cowboy_walk_07.png" id="8_ylhwc"]
+[ext_resource type="Texture2D" uid="uid://cigh26oxnhene" path="res://sprite/animation/walk/cowboy_walk_08.png" id="9_1j3ce"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_1trb0"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_44x66")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_xm2ri")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_ylhwc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_1j3ce")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 4.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_kaynv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_0hls4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_1eksc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_7spyh")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_44x66")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_xm2ri")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_ylhwc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_1j3ce")
+}],
+"loop": 1,
+"name": &"run",
+"speed": 20.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_kaynv")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_0hls4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_1eksc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_7spyh")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_44x66")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_xm2ri")
+}, {
+"duration": 1.0,
+"texture": ExtResource("8_ylhwc")
+}, {
+"duration": 1.0,
+"texture": ExtResource("9_1j3ce")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 10.0
+}]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
 radius = 18.0
@@ -31,36 +121,25 @@ outline_size = 6
 outline_color = Color(0, 0, 0, 0.85)
 
 [node name="Cowboy" type="CharacterBody2D" unique_id=1271663416]
+scale = Vector2(2, 2)
 collision_layer = 2
 motion_mode = 1
 script = ExtResource("1_cowboy")
 
-[node name="Shadow" type="Polygon2D" parent="." unique_id=1130876688]
-color = Color(0, 0, 0, 0.25)
-polygon = PackedVector2Array(22, 8, 20.3, 13.4, 15.6, 17.9, 8.4, 20.9, 0, 22, -8.4, 20.9, -15.6, 17.9, -20.3, 13.4, -22, 8, -20.3, 2.6, -15.6, -1.9, -8.4, -4.9, 0, -6, 8.4, -4.9, 15.6, -1.9, 20.3, 2.6)
-
-[node name="Body" type="Node2D" parent="." unique_id=2074316835]
-
-[node name="Torso" type="Polygon2D" parent="Body" unique_id=1171230915]
-color = Color(0.894, 0.341, 0.18, 1)
-polygon = PackedVector2Array(18, 0, 17.1, 5.6, 14.6, 10.6, 10.6, 14.6, 5.6, 17.1, 0, 18, -5.6, 17.1, -10.6, 14.6, -14.6, 10.6, -17.1, 5.6, -18, 0, -17.1, -5.6, -14.6, -10.6, -10.6, -14.6, -5.6, -17.1, 0, -18, 5.6, -17.1, 10.6, -14.6, 14.6, -10.6, 17.1, -5.6)
-
-[node name="FacingArrow" type="Polygon2D" parent="Body" unique_id=927641935]
-color = Color(1, 1, 1, 0.95)
-polygon = PackedVector2Array(20, -8, 34, 0, 20, 8)
-
-[node name="HatBrim" type="Polygon2D" parent="Body" unique_id=1390157158]
-color = Color(0.478, 0.29, 0.13, 1)
-polygon = PackedVector2Array(15, 0, 13.9, 5, 10.6, 9.2, 5.7, 12, 0, 13, -5.7, 12, -10.6, 9.2, -13.9, 5, -15, 0, -13.9, -5, -10.6, -9.2, -5.7, -12, 0, -13, 5.7, -12, 10.6, -9.2, 13.9, -5)
-
-[node name="HatTop" type="Polygon2D" parent="Body" unique_id=1345272643]
-color = Color(0.36, 0.21, 0.09, 1)
-polygon = PackedVector2Array(8, 0, 6.9, 4, 4, 6.9, 0, 8, -4, 6.9, -6.9, 4, -8, 0, -6.9, -4, -4, -6.9, 0, -8, 4, -6.9, 6.9, -4)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1376792465]
+scale = Vector2(1.5, 1.5)
+sprite_frames = SubResource("SpriteFrames_1trb0")
+animation = &"run"
+autoplay = "idle"
+frame = 1
+frame_progress = 0.15585853
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=265148764]
+visible = false
 shape = SubResource("CircleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1781150525]
+visible = false
 collision_layer = 4
 collision_mask = 0
 monitoring = false

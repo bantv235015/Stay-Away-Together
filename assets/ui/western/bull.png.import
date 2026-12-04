@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b42nldijd6ufi"
-path="res://.godot/imported/bg.png-e8b4e526ae275c079777b36a66330ee9.ctex"
+uid="uid://dodenxkabff6x"
+path="res://.godot/imported/bull.png-be4c51cfd4ba87cd2ad6cdb0d43e6013.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://sprite/bg/bg.png"
-dest_files=["res://.godot/imported/bg.png-e8b4e526ae275c079777b36a66330ee9.ctex"]
+source_file="res://assets/ui/western/bull.png"
+dest_files=["res://.godot/imported/bull.png-be4c51cfd4ba87cd2ad6cdb0d43e6013.ctex"]
 
 [params]
 

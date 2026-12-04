@@ -402,7 +402,6 @@ func _refresh_scoreboard() -> void:
 		slots[i].visible = true
 		var tag := " (bạn)" if c == local_cowboy else ""
 		slots[i].text = ("%s%s: BỊ LOẠI" % [c.display_name, tag]) if c.is_out() else ("%s%s: %d mạng" % [c.display_name, tag, c.lives])
-		slots[i].modulate = c.torso.color.lightened(0.35) if not c.is_out() else Color(1, 1, 1, 0.4)
 
 
 func _show_info(text: String) -> void:

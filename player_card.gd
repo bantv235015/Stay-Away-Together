@@ -11,7 +11,7 @@ signal name_changed(new_name: String)
 @onready var role_label: Label = %RoleLabel
 @onready var status_label: Label = %StatusLabel
 
-var _empty_tint := Color("c8d0da")
+var _empty_tint := Color("c8d0da00")
 
 
 func _ready() -> void:

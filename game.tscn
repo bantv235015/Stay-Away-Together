@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://ctnm85urypj38"]
 
 [ext_resource type="Script" uid="uid://da6f66pso15v3" path="res://game.gd" id="1_game"]
+[ext_resource type="PackedScene" uid="uid://d0pd6iphflku8" path="res://arena.tscn" id="2_7jktm"]
 [ext_resource type="PackedScene" uid="uid://dfapclkfyyavw" path="res://cowboy.tscn" id="2_cowboy"]
 [ext_resource type="Script" uid="uid://cfi7uua4e3ws2" path="res://result_screen.gd" id="3_result"]
-[ext_resource type="PackedScene" uid="uid://q3tmef5pyfvo" path="res://bull.tscn" id="4_fc0e3"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_power_panel"]
 content_margin_left = 18.0
@@ -36,6 +36,11 @@ height = 16
 [node name="Game" type="Node2D" unique_id=590576127]
 script = ExtResource("1_game")
 
+[node name="Arena2" parent="." unique_id=1682640982 instance=ExtResource("2_7jktm")]
+z_index = -1
+position = Vector2(0, -200)
+scale = Vector2(4, 4)
+
 [node name="Arena" type="ColorRect" parent="." unique_id=2000312311]
 visible = false
 offset_left = 120.0
@@ -51,7 +56,7 @@ color = Color(0.85, 0.72, 0.48, 1)
 position = Vector2(192, 108)
 scale = Vector2(0.8, 0.8)
 build_mode = 1
-polygon = PackedVector2Array(0, 0, 1920, 0, 1920, 1080, 0, 1080)
+polygon = PackedVector2Array(-122.49998, 206.24998, 2042.4998, 206.24998, 2044.9998, 1171.2499, -117.499985, 1173.7499)
 
 [node name="Bulls" type="Node2D" parent="." unique_id=1063420665]
 
@@ -261,7 +266,3 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Quay về phòng chờ sau 4 giây..."
 horizontal_alignment = 1
-
-[node name="Bull" parent="." unique_id=384056680 instance=ExtResource("4_fc0e3")]
-visible = false
-position = Vector2(677, 424)

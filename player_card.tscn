@@ -1,55 +1,84 @@
-[gd_scene format=3 uid="uid://b5rvmbamgotrx"]
+[gd_scene format=3 uid="uid://ww2r3mswngd6"]
 
 [ext_resource type="Script" uid="uid://i3214bgbogjc" path="res://player_card.gd" id="1_card"]
-[ext_resource type="Theme" uid="uid://d4jjcufoqpwy0" path="res://assets/ui/menu_theme.tres" id="2_theme"]
-[ext_resource type="Texture2D" uid="uid://clcs4bgpuardo" path="res://assets/ui/avatar.svg" id="3_avatar"]
+[ext_resource type="Theme" uid="uid://cmivqkolxvujc" path="res://assets/ui/western/western_theme.tres" id="2_theme"]
+[ext_resource type="Texture2D" uid="uid://d17btkijemcrj" path="res://assets/ui/western/cowboy_back_body.png" id="3_body"]
+[ext_resource type="Texture2D" uid="uid://c5v2xos4cvy3e" path="res://assets/ui/western/cowboy_back_color.png" id="4_color"]
 
-[node name="PlayerCard" type="PanelContainer" unique_id=1695432188]
-custom_minimum_size = Vector2(180, 230)
+[node name="PlayerCard" type="PanelContainer" unique_id=1172847379]
+texture_filter = 1
+custom_minimum_size = Vector2(420, 620)
+offset_right = 420.0
+offset_bottom = 620.0
+mouse_filter = 2
 theme = ExtResource("2_theme")
 script = ExtResource("1_card")
 
-[node name="Margin" type="MarginContainer" parent="." unique_id=545277828]
+[node name="Content" type="Control" parent="." unique_id=1562389566]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 14
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+mouse_filter = 2
 
-[node name="VBox" type="VBoxContainer" parent="Margin" unique_id=2057981477]
-layout_mode = 2
-theme_override_constants/separation = 4
-alignment = 1
+[node name="Info" type="VBoxContainer" parent="Content" unique_id=819762291]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 168.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+alignment = 2
 
-[node name="Avatar" type="TextureRect" parent="Margin/VBox" unique_id=1431746025]
-unique_name_in_owner = true
-self_modulate = Color(0.784, 0.816, 0.855, 1)
-custom_minimum_size = Vector2(0, 96)
-layout_mode = 2
-texture = ExtResource("3_avatar")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="NameEdit" type="LineEdit" parent="Margin/VBox" unique_id=463188336]
+[node name="StatusLabel" type="Label" parent="Content/Info" unique_id=1367097846]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.84, 0.37, 1)
+theme_override_font_sizes/font_size = 34
+text = "Status"
+horizontal_alignment = 1
+
+[node name="NameEdit" type="LineEdit" parent="Content/Info" unique_id=562550271]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 46
+text = "Name"
+placeholder_text = "Name"
 alignment = 1
 max_length = 20
 editable = false
+expand_to_text_length = true
 flat = true
 
-[node name="RoleLabel" type="Label" parent="Margin/VBox" unique_id=1457644042]
+[node name="RoleLabel" type="Label" parent="Content/Info" unique_id=1068917263]
 unique_name_in_owner = true
-modulate = Color(1, 1, 1, 0.6)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.86, 0.68, 1)
+theme_override_font_sizes/font_size = 28
+text = "Role"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="StatusLabel" type="Label" parent="Margin/VBox" unique_id=338475843]
+[node name="Sprite" type="Control" parent="Content" unique_id=479688453]
+anchors_preset = 0
+offset_left = 42.0
+offset_top = 172.0
+offset_right = 378.0
+offset_bottom = 620.0
+mouse_filter = 2
+
+[node name="Body" type="TextureRect" parent="Content/Sprite" unique_id=1129584581]
+layout_mode = 0
+offset_right = 336.0
+offset_bottom = 448.0
+mouse_filter = 2
+texture = ExtResource("3_body")
+
+[node name="Avatar" type="TextureRect" parent="Content/Sprite" unique_id=1598553949]
 unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_font_sizes/font_size = 13
-horizontal_alignment = 1
+self_modulate = Color(0.62, 0.62, 0.66, 1)
+layout_mode = 0
+offset_right = 336.0
+offset_bottom = 448.0
+mouse_filter = 2
+texture = ExtResource("4_color")

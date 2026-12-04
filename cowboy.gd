@@ -56,6 +56,7 @@ var peer_id := 0
 var is_bot := false
 var arena_rect := Rect2()
 
+var old_direction_x = 0
 var lives := 3
 var state: int = State.NORMAL
 var rope: int = Rope.IDLE
@@ -66,6 +67,7 @@ var facing := Vector2.RIGHT
 var invulnerable := 0.0
 var input_dir := Vector2.ZERO
 var input_charging := false
+var moving = false
 
 var _state_timer := 0.0
 var _dive_velocity := Vector2.ZERO
@@ -73,11 +75,11 @@ var _rope_target := Vector2.ZERO
 var _bot_target := Vector2.ZERO
 var _bot_timer := 0.0
 var _net_pos := Vector2.ZERO
+var _net_moving = false
+var _net_diving = false
 var _has_net := false
 var _blink := 0.0
 
-@onready var body: Node2D = $Body
-@onready var torso: Polygon2D = $Body/Torso
 @onready var collision: CollisionShape2D = $CollisionShape2D
 @onready var hurtbox: Area2D = $Hurtbox
 @onready var hurtbox_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
@@ -87,7 +89,7 @@ var _blink := 0.0
 @onready var tied_mark: Node2D = $TiedMark
 @onready var tied_label: Label = $TiedLabel
 @onready var name_label: Label = $NameLabel
-
+@onready var animation_sprite: AnimatedSprite2D = $AnimatedSprite2D
 
 func _ready() -> void:
 	add_to_group("cowboys")
@@ -102,7 +104,6 @@ func setup(p_name: String, color: Color, p_peer_id: int, bot: bool, arena: Rect2
 	is_bot = bot
 	arena_rect = arena
 	lives = max_lives
-	torso.color = color
 	name_label.text = p_name
 
 
@@ -124,9 +125,8 @@ func simulate(delta: float) -> void:
 		return
 	invulnerable = maxf(0.0, invulnerable - delta)
 	_tick_state(delta)
-	#if is_bot and state == State.NORMAL:
-		#input_dir = _bot_think(delta)
-
+	if is_bot and state == State.NORMAL:
+		input_dir = _bot_think(delta)
 	match state:
 		State.NORMAL:
 			var spd := move_speed * (bot_speed_factor if is_bot else 1.0)
@@ -135,12 +135,24 @@ func simulate(delta: float) -> void:
 			if rope == Rope.HOLDING:
 				spd *= holding_move_factor
 			velocity = input_dir * spd
+			if (velocity.x != 0): old_direction_x = velocity.x
 			if input_dir != Vector2.ZERO:
 				facing = input_dir.normalized()
+			if (velocity != Vector2.ZERO): 
+				animation_sprite.flip_h = old_direction_x < 0
+				animation_sprite.play("walk")
+				moving = true
+			else: 
+				animation_sprite.play("idle")
+				moving = false
 		State.DIVING:
 			velocity = _dive_velocity
+			animation_sprite.play("run")
+			moving = true
 		_:
 			velocity = Vector2.ZERO
+			animation_sprite.play("idle")
+			moving = false
 	move_and_slide()
 	_tick_rope(delta)
 
@@ -328,7 +340,7 @@ func _bot_think(delta: float) -> Vector2:
 
 # ================================================================ đồng bộ mạng
 func get_snapshot() -> Array:
-	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count]
+	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count, moving]
 
 
 func apply_snapshot(s: Array) -> void:
@@ -337,6 +349,7 @@ func apply_snapshot(s: Array) -> void:
 		global_position = _net_pos
 		_has_net = true
 	facing = s[1]
+	if (facing.x != 0): old_direction_x = facing.x
 	var new_state: int = s[2]
 	rope = s[3]
 	rope_tip = s[4]
@@ -350,13 +363,21 @@ func apply_snapshot(s: Array) -> void:
 		lives_changed.emit()
 	if state == State.OUT and not was_out:
 		eliminated.emit()
-
+	_net_moving = s[8]
+	_net_diving = s[2] == State.DIVING
 
 func client_update(delta: float) -> void:
 	if _has_net:
-		global_position = global_position.lerp(_net_pos, clampf(20.0 * delta, 0.0, 1.0))
-
-
+		global_position = global_position.lerp(_net_pos, clampf(20.0 * delta, 0.0, 1.0)) 
+	if _net_moving:
+		animation_sprite.flip_h = old_direction_x < 0
+		if _net_diving:
+			animation_sprite.play("run")
+		else: animation_sprite.play("walk")
+	else:
+		animation_sprite.flip_h = old_direction_x < 0
+		animation_sprite.play("idle")
+		
 # ================================================================ hiển thị (mọi máy)
 ## show_charge: đây là cao bồi của máy này và người chơi đang giữ chuột vận sức.
 ## (Không hiển thị điểm rơi của dây: người chơi tự căn theo thanh lực.)
@@ -364,15 +385,13 @@ func update_visuals(delta: float, show_charge: bool, charge: float, _mouse: Vect
 	if state == State.OUT:
 		visible = false
 		return
-	body.rotation = facing.angle()
 	var target_scale := Vector2.ONE
 	if state == State.DIVING:
+		animation_sprite.play("run")
 		target_scale = Vector2(1.35, 0.75)
 	elif state == State.RECOVERING:
 		target_scale = Vector2(0.8, 0.8)
-	body.scale = body.scale.lerp(target_scale, clampf(15.0 * delta, 0.0, 1.0))
 	_blink += delta
-	body.modulate.a = 0.3 if invulnerable > 0.0 and fmod(_blink, 0.2) < 0.1 else 1.0
 
 	var has_rope := rope != Rope.IDLE
 	rope_line.visible = has_rope
