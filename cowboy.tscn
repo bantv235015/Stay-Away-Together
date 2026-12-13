@@ -139,7 +139,6 @@ visible = false
 shape = SubResource("CircleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="." unique_id=1781150525]
-visible = false
 collision_layer = 4
 collision_mask = 0
 monitoring = false
