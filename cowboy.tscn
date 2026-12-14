@@ -134,6 +134,28 @@ autoplay = "idle"
 frame = 1
 frame_progress = 0.15585853
 
+[node name="Gun" type="Node2D" parent="."]
+visible = false
+z_index = 1
+position = Vector2(0, 4)
+
+[node name="Barrel" type="Polygon2D" parent="Gun"]
+color = Color(0.169, 0.102, 0.063, 1)
+polygon = PackedVector2Array(8.4, -5.6, 30.8, -5.6, 30.8, -1.4, 18.2, -1.4, 18.2, 1.4, 8.4, 1.4)
+
+[node name="Cylinder" type="Polygon2D" parent="Gun"]
+color = Color(0.761, 0.569, 0.353, 1)
+polygon = PackedVector2Array(12.6, -4.2, 18.2, -4.2, 18.2, -1.4, 12.6, -1.4)
+
+[node name="Grip" type="Polygon2D" parent="Gun"]
+color = Color(0.498, 0.29, 0.169, 1)
+polygon = PackedVector2Array(8.4, 1.4, 14, 1.4, 12.6, 11.2, 7, 11.2)
+
+[node name="Flash" type="Polygon2D" parent="Gun"]
+visible = false
+color = Color(0.933, 0.839, 0.639, 1)
+polygon = PackedVector2Array(32.2, -3.5, 37.8, -9.8, 39.2, -4.2, 46.2, -3.5, 39.2, -1.4, 37.8, 4.2, 32.2, -0.7)
+
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=265148764]
 visible = false
 shape = SubResource("CircleShape2D_body")

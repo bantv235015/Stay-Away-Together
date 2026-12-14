@@ -16,11 +16,17 @@ enum Mode { RUN, HELD }
 @export var speed := 500.0
 ## Sau khi được thả, bò không húc người vừa thả trong khoảng thời gian này (giây).
 @export var release_grace := 0.6
+## Skill 1 (Phóng to bò): bò bị phóng to bao nhiêu lần. Giữ nguyên tới khi bò chạy khỏi sân và biến mất.
+@export var grow_scale := 1.5
+## Tốc độ phóng to (càng lớn càng nhanh đạt kích thước mới).
+@export var grow_speed := 8.0
 
 var bull_id := 0
 var mode: int = Mode.RUN
 var velocity := Vector2.ZERO
 var holder: Cowboy = null
+## Đã bị phóng to bằng skill 1 (đồng bộ qua mạng).
+var big := false
 
 var _angle := 0.0
 var _radius := 100.0
@@ -52,7 +58,24 @@ func head_position() -> Vector2:
 
 
 func head_radius() -> float:
-	return (head_shape.shape as CircleShape2D).radius
+	return (head_shape.shape as CircleShape2D).radius * absf(scale.x)
+
+
+## Skill 1: phóng to bò. Trả về false nếu bò đã to sẵn.
+func enlarge() -> bool:
+	if big:
+		return false
+	big = true
+	return true
+
+
+## Mọi máy: kích thước tiến dần tới kích thước đích (va chạm phóng to theo vì nằm trong node).
+func _process(delta: float) -> void:
+	var target := Vector2.ONE * (grow_scale if big else 1.0)
+	if scale != target:
+		scale = scale.lerp(target, clampf(grow_speed * delta, 0.0, 1.0))
+		if scale.distance_to(target) < 0.005:
+			scale = target
 
 
 ## Độ dài dây hiện tại khi đang bị giữ.
@@ -69,7 +92,7 @@ func capture(cowboy: Cowboy) -> void:
 	holder = cowboy
 	mode = Mode.HELD
 	var r := global_position - cowboy.global_position
-	_radius = maxf(r.length(), cowboy.min_hold_radius)
+	_radius = maxf(r.length(), cowboy.min_hold_radius * scale.x)
 	_angle = r.angle()
 	# Quay cùng chiều với hướng bò đang chạy để chuyển động liền mạch
 	var tangent := Vector2.from_angle(_angle + PI * 0.5)
@@ -97,7 +120,9 @@ func simulate(delta: float) -> void:
 		var r := global_position - center
 		# Dây dài lại theo khoảng cách thật: người di chuyển không kéo bò theo,
 		# chỉ đổi tâm và bán kính vòng quay (trong giới hạn min/max của dây).
-		_radius = clampf(r.length(), holder.min_hold_radius, holder.max_hold_radius)
+		# Bò to thì bán kính quay tối thiểu cũng lớn theo để thân bò không đè lên người giữ
+		var min_r := holder.min_hold_radius * scale.x
+		_radius = clampf(r.length(), min_r, maxf(min_r, holder.max_hold_radius))
 		_angle = r.angle() + _spin * speed / _radius * delta
 		global_position = center + Vector2.from_angle(_angle) * _radius
 		velocity = Vector2.from_angle(_angle + _spin * PI * 0.5) * speed
@@ -118,10 +143,11 @@ func _check_hits() -> void:
 		cowboy.take_hit()
 
 # ================================================================ máy thành viên
-func apply_snapshot(pos: Vector2, rot: float, snapshot_mode: int) -> void:
+func apply_snapshot(pos: Vector2, rot: float, snapshot_mode: int, snapshot_big := false) -> void:
 	_net_pos = pos
 	_net_rot = rot
 	mode = snapshot_mode
+	big = snapshot_big
 	held_ring.visible = mode == Mode.HELD
 	if not _has_net:
 		global_position = pos

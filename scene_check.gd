@@ -14,6 +14,7 @@ const REQUIREMENTS := {
 		"nodes": [
 			["Arena", "ColorRect", false],
 			["Bulls", "Node2D", false],
+			["Bullets", "Node2D", false],
 			["Cowboys", "Node2D", false],
 			["Cowboys/Cowboy1", "res://cowboy.tscn", false],
 			["Cowboys/Cowboy2", "res://cowboy.tscn", false],
@@ -27,6 +28,8 @@ const REQUIREMENTS := {
 			["HUD/Warnings", "Node2D", true],
 			["HUD/PowerPanel", "Control", true],
 			["HUD/PowerPanel/VBox/PowerBar", "Range", true],
+			["HUD/SkillBar/SkillGrow", "res://skill_slot.tscn", true],
+			["HUD/SkillBar/SkillShoot", "res://skill_slot.tscn", true],
 			["HUD/ResultPanel", "Control", true],
 			["HUD/ResultPanel/Center/VBox/ResultTitle", "Label", true],
 			["HUD/ResultPanel/Center/VBox/ResultDetail", "Label", true],
@@ -36,8 +39,9 @@ const REQUIREMENTS := {
 	"res://cowboy.tscn": {
 		"script": "res://cowboy.gd",
 		"nodes": [
-			["Body", "Node2D", false],
-			["Body/Torso", "Polygon2D", false],
+			["AnimatedSprite2D", "AnimatedSprite2D", false],
+			["Gun", "Node2D", false],
+			["Gun/Flash", "CanvasItem", false],
 			["CollisionShape2D", "CollisionShape2D", false],
 			["Hurtbox", "Area2D", false],
 			["Hurtbox/CollisionShape2D", "CollisionShape2D", false],
@@ -55,6 +59,20 @@ const REQUIREMENTS := {
 			["Head", "Area2D", false],
 			["Head/CollisionShape2D", "CollisionShape2D", false],
 			["HeldRing", "Line2D", false],
+		],
+	},
+	"res://bullet.tscn": {
+		"script": "res://bullet.gd",
+		"nodes": [],
+	},
+	"res://skill_slot.tscn": {
+		"script": "res://skill_slot.gd",
+		"nodes": [
+			["VBox/IconBox/Icon", "TextureRect", true],
+			["VBox/IconBox/Cooldown", "Range", true],
+			["VBox/IconBox/Time", "Label", true],
+			["VBox/Key", "Label", true],
+			["VBox/SkillName", "Label", true],
 		],
 	},
 	"res://edge_warning.tscn": {

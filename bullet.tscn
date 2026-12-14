@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://bullet.gd" id="1_bullet"]
+
+[sub_resource type="Gradient" id="Gradient_trail"]
+colors = PackedColorArray(0.933, 0.839, 0.639, 0, 0.933, 0.839, 0.639, 0.9)
+
+[node name="Bullet" type="Node2D"]
+z_index = 15
+script = ExtResource("1_bullet")
+
+[node name="Trail" type="Line2D" parent="."]
+points = PackedVector2Array(-70, 0, -6, 0)
+width = 5.0
+gradient = SubResource("Gradient_trail")
+begin_cap_mode = 2
+end_cap_mode = 2
+
+[node name="Slug" type="Polygon2D" parent="."]
+color = Color(0.169, 0.102, 0.063, 1)
+polygon = PackedVector2Array(-7, -4, 4, -4, 9, 0, 4, 4, -7, 4)
+
+[node name="Shine" type="Polygon2D" parent="."]
+color = Color(0.933, 0.839, 0.639, 1)
+polygon = PackedVector2Array(-4, -2, 3, -2, 3, 0, -4, 0)

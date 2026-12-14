@@ -2,6 +2,7 @@ extends Node2D
 
 const BULL_SCENE := preload("res://bull.tscn")
 const WARNING_SCENE := preload("res://edge_warning.tscn")
+const BULLET_SCENE := preload("res://bullet.tscn")
 const MENU_SCENE_PATH := "res://menu.tscn"
 const HOST_COLOR := Color("e4572e")
 const GUEST_COLOR := Color("2bb3a3")
@@ -43,6 +44,9 @@ const BOT_COLOR := Color("8d99ae")
 @onready var warnings_root: Node2D = get_node_or_null("%Warnings")
 @onready var power_panel: Control = get_node_or_null("%PowerPanel")
 @onready var power_bar: Range = get_node_or_null("%PowerBar")
+@onready var bullets_root: Node2D = get_node_or_null("Bullets")
+@onready var skill_grow_slot: SkillSlot = get_node_or_null("%SkillGrow")
+@onready var skill_shoot_slot: SkillSlot = get_node_or_null("%SkillShoot")
 
 var running := false
 var arena_rect := Rect2()
@@ -53,6 +57,8 @@ var _rng := RandomNumberGenerator.new()
 var _spawn_timer := 0.0
 var _next_bull_id := 0
 var _client_bulls := {} # máy thành viên: bull_id → Bull
+var _client_bullets := {} # máy thành viên: bullet_id → Bullet
+var _next_bullet_id := 0
 var _snapshot_timer := 0.0
 var _charging := false
 var _charge := 0.0
@@ -113,6 +119,7 @@ func _setup_cowboys() -> void:
 	for c in cowboys:
 		c.lives_changed.connect(_refresh_scoreboard)
 		c.eliminated.connect(_refresh_scoreboard)
+		c.shot.connect(_spawn_bullet.bind(c))
 	_refresh_scoreboard()
 
 
@@ -137,6 +144,7 @@ func _physics_process(delta: float) -> void:
 			for c in cowboys:
 				c.simulate(delta)
 			_simulate_bulls(delta)
+			_simulate_bullets(delta)
 			_check_end()
 			if Network.is_online():
 				_snapshot_timer -= delta
@@ -151,6 +159,9 @@ func _physics_process(delta: float) -> void:
 		for b in _client_bulls.values():
 			if is_instance_valid(b):
 				b.client_update(delta)
+		for b in _client_bullets.values():
+			if is_instance_valid(b):
+				b.client_update(delta)
 
 	if multiplayer.is_server():
 		_warnings = _collect_warnings() if running else []
@@ -159,6 +170,7 @@ func _physics_process(delta: float) -> void:
 		power_panel.visible = _charging
 	if power_bar != null:
 		power_bar.value = _charge
+	_update_skill_hud()
 
 	var mouse := get_global_mouse_position()
 	for c in cowboys:
@@ -224,6 +236,30 @@ func _launch_bull(pos: Vector2, dir: Vector2) -> void:
 	bull.launch(pos, dir)
 
 
+# ================================================================ đạn (skill 2)
+## Máy chủ phòng / offline: cao bồi vừa bắn (tín hiệu Cowboy.shot).
+func _spawn_bullet(from: Vector2, direction: Vector2, shooter: Cowboy) -> void:
+	if bullets_root == null:
+		return
+	var bullet: Bullet = BULLET_SCENE.instantiate()
+	_next_bullet_id += 1
+	bullet.bullet_id = _next_bullet_id
+	bullet.name = "Bullet_%d" % _next_bullet_id
+	bullets_root.add_child(bullet)
+	bullet.fire(from, direction, shooter)
+
+
+func _simulate_bullets(delta: float) -> void:
+	if bullets_root == null:
+		return
+	for b in bullets_root.get_children():
+		var bullet := b as Bullet
+		if bullet == null or bullet.is_queued_for_deletion():
+			continue
+		if not bullet.simulate(delta):
+			bullet.queue_free()
+
+
 # ================================================================ input
 func _read_move() -> Vector2:
 	return Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -239,8 +275,10 @@ func _feed_local_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not running or local_cowboy == null or local_cowboy.is_out():
 		return
-	if event.is_action_pressed("dive"):
-		_send_command("dive")
+	if event.is_action_pressed("skill_grow"):
+		_send_command("grow")
+	elif event.is_action_pressed("skill_shoot"):
+		_send_shoot(get_global_mouse_position())
 	elif event.is_action_pressed("lasso"):
 		if local_cowboy.state == Cowboy.State.TIED:
 			_send_command("mash")
@@ -270,8 +308,17 @@ func _send_throw(aim: Vector2, power: float) -> void:
 		_rpc_throw.rpc_id(1, aim, power)
 
 
+func _send_shoot(aim: Vector2) -> void:
+	if multiplayer.is_server():
+		local_cowboy.shoot(aim)
+	else:
+		_rpc_shoot.rpc_id(1, aim)
+
+
 func _apply_command(cowboy: Cowboy, command: String) -> void:
 	match command:
+		"grow":
+			cowboy.use_grow()
 		"dive":
 			cowboy.try_dive()
 		"mash":
@@ -310,6 +357,13 @@ func _rpc_throw(aim: Vector2, power: float) -> void:
 		c.throw_rope(aim, power)
 
 
+@rpc("any_peer", "call_remote", "reliable")
+func _rpc_shoot(aim: Vector2) -> void:
+	var c := _cowboy_of_sender()
+	if c != null and running:
+		c.shoot(aim)
+
+
 # ================================================================ đồng bộ trạng thái
 func _make_snapshot() -> Array:
 	var cs := []
@@ -319,8 +373,14 @@ func _make_snapshot() -> Array:
 	for b in bulls_root.get_children():
 		var bull := b as Bull
 		if not bull.is_queued_for_deletion():
-			bs.append([bull.bull_id, bull.global_position, bull.rotation, bull.mode])
-	return [cs, bs, _warnings]
+			bs.append([bull.bull_id, bull.global_position, bull.rotation, bull.mode, bull.big])
+	var shots := []
+	if bullets_root != null:
+		for b in bullets_root.get_children():
+			var bullet := b as Bullet
+			if bullet != null and not bullet.is_queued_for_deletion():
+				shots.append([bullet.bullet_id, bullet.global_position, bullet.velocity])
+	return [cs, bs, _warnings, shots]
 
 
 @rpc("authority", "call_remote", "unreliable_ordered")
@@ -340,13 +400,39 @@ func _rpc_snapshot(data: Array) -> void:
 			bull.name = "Bull_%d" % id
 			bulls_root.add_child(bull)
 			_client_bulls[id] = bull
-		bull.apply_snapshot(entry[1], entry[2], entry[3])
+		bull.apply_snapshot(entry[1], entry[2], entry[3], entry[4] if entry.size() > 4 else false)
 	for id in _client_bulls.keys():
 		if not seen.has(id):
 			var gone: Bull = _client_bulls[id]
 			if is_instance_valid(gone):
 				gone.queue_free()
 			_client_bulls.erase(id)
+	if data.size() > 3:
+		_sync_client_bullets(data[3])
+
+
+## Máy thành viên: tạo / xoá viên đạn theo snapshot; giữa hai snapshot đạn tự bay thẳng.
+func _sync_client_bullets(list: Array) -> void:
+	if bullets_root == null:
+		return
+	var seen := {}
+	for entry in list:
+		var id: int = entry[0]
+		seen[id] = true
+		var bullet: Bullet = _client_bullets.get(id)
+		if bullet == null or not is_instance_valid(bullet):
+			bullet = BULLET_SCENE.instantiate()
+			bullet.bullet_id = id
+			bullet.name = "Bullet_%d" % id
+			bullets_root.add_child(bullet)
+			_client_bullets[id] = bullet
+		bullet.apply_snapshot(entry[1], entry[2])
+	for id in _client_bullets.keys():
+		if not seen.has(id):
+			var gone: Bullet = _client_bullets[id]
+			if is_instance_valid(gone):
+				gone.queue_free()
+			_client_bullets.erase(id)
 
 
 # ================================================================ thắng / thua
@@ -404,6 +490,19 @@ func _refresh_scoreboard() -> void:
 		slots[i].text = ("%s%s: BỊ LOẠI" % [c.display_name, tag]) if c.is_out() else ("%s%s: %d mạng" % [c.display_name, tag, c.lives])
 
 
+## Ô skill ở góc dưới trái: thời gian hồi của cao bồi máy này.
+func _update_skill_hud() -> void:
+	if local_cowboy == null:
+		return
+	var alive := running and not local_cowboy.is_out()
+	var free_hands := alive and local_cowboy.state == Cowboy.State.NORMAL
+	if skill_grow_slot != null:
+		var holding := alive and local_cowboy.rope == Cowboy.Rope.HOLDING
+		skill_grow_slot.set_state(local_cowboy.grow_cd, local_cowboy.grow_cooldown, holding)
+	if skill_shoot_slot != null:
+		skill_shoot_slot.set_state(local_cowboy.shoot_cd, local_cowboy.shoot_cooldown, free_hands)
+
+
 func _show_info(text: String) -> void:
 	info_label.text = text
 
@@ -418,6 +517,10 @@ func _check_scene_nodes() -> void:
 		missing.append("HUD/PowerPanel (Access as Unique Name)")
 	if power_bar == null:
 		missing.append("HUD/PowerPanel/VBox/PowerBar (Range, Access as Unique Name)")
+	if bullets_root == null:
+		missing.append("Bullets (Node2D, con trực tiếp của Game)")
+	if skill_grow_slot == null or skill_shoot_slot == null:
+		missing.append("HUD/SkillBar/SkillGrow + SkillShoot (skill_slot.tscn, Access as Unique Name)")
 	if not missing.is_empty():
 		push_error("game.tscn thiếu node: %s. Có thể game.tscn đang là bản cũ: hãy chép game.tscn mới (đóng tab game.tscn trong editor trước khi chép)." % ", ".join(missing))
 

@@ -3,11 +3,14 @@ extends CharacterBody2D
 ## Cao bồi: người chơi thật hoặc máy (chỉ có ở chế độ offline).
 ##
 ## Mô phỏng (simulate) chỉ chạy trên máy chủ phòng / máy offline. Người chơi điều khiển
-## bằng cách đặt input_dir, input_charging và gọi try_dive(), throw_rope(), release_rope(), mash().
+## bằng cách đặt input_dir, input_charging và gọi throw_rope(), release_rope(), mash(),
+## use_grow() (skill 1), shoot() (skill 2).
 ## update_visuals() chạy trên mọi máy để đổ trạng thái vào các node vẽ sẵn trong cowboy.tscn.
 
 signal lives_changed
 signal eliminated
+## Skill 2: cao bồi vừa bắn. game.gd nghe tín hiệu này để tạo viên đạn.
+signal shot(from: Vector2, direction: Vector2)
 
 enum State { NORMAL, DIVING, RECOVERING, TIED, OUT }
 enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
@@ -37,6 +40,16 @@ enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
 ## Độ dài dây tối đa khi giữ bò: người chạy xa hơn thì dây căng và kéo bò theo.
 @export var max_hold_radius := 650.0
 @export var mash_to_escape := 5
+
+@export_group("Kỹ năng")
+## Skill 1 – Phóng to bò (E / 0): thời gian hồi (giây). Chỉ dùng được khi đang giữ bò.
+@export var grow_cooldown := 8.0
+## Skill 2 – Bắn súng (Space / Enter): thời gian hồi (giây).
+@export var shoot_cooldown := 4.0
+## Súng hiện trên tay bao lâu sau mỗi phát bắn (giây).
+@export var gun_show_time := 0.45
+## Đạn xuất hiện cách tâm cao bồi bao xa (đầu nòng súng).
+@export var muzzle_distance := 62.0
 
 @export_group("Mạng")
 @export var max_lives := 3
@@ -68,6 +81,12 @@ var invulnerable := 0.0
 var input_dir := Vector2.ZERO
 var input_charging := false
 var moving = false
+## Thời gian hồi còn lại của hai skill (giây). Máy thành viên nhận qua snapshot.
+var grow_cd := 0.0
+var shoot_cd := 0.0
+## Súng đang hiện (giây còn lại) và hướng súng (radian).
+var gun_timer := 0.0
+var gun_angle := 0.0
 
 var _state_timer := 0.0
 var _dive_velocity := Vector2.ZERO
@@ -90,6 +109,8 @@ var _blink := 0.0
 @onready var tied_label: Label = $TiedLabel
 @onready var name_label: Label = $NameLabel
 @onready var animation_sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var gun: Node2D = get_node_or_null("Gun")
+@onready var muzzle_flash: CanvasItem = get_node_or_null("Gun/Flash")
 
 func _ready() -> void:
 	add_to_group("cowboys")
@@ -105,6 +126,11 @@ func setup(p_name: String, color: Color, p_peer_id: int, bot: bool, arena: Rect2
 	arena_rect = arena
 	lives = max_lives
 	name_label.text = p_name
+
+
+## Bán kính thân (đã tính scale của node) – dùng cho va chạm với đạn.
+func body_radius() -> float:
+	return (collision.shape as CircleShape2D).radius * absf(global_scale.x)
 
 
 func hurt_radius() -> float:
@@ -124,6 +150,8 @@ func simulate(delta: float) -> void:
 	if state == State.OUT:
 		return
 	invulnerable = maxf(0.0, invulnerable - delta)
+	grow_cd = maxf(0.0, grow_cd - delta)
+	shoot_cd = maxf(0.0, shoot_cd - delta)
 	_tick_state(delta)
 	if is_bot and state == State.NORMAL:
 		input_dir = _bot_think(delta)
@@ -182,6 +210,33 @@ func try_dive() -> void:
 	state = State.DIVING
 	_state_timer = dive_time
 	_dive_velocity = facing * dive_distance / dive_time
+
+
+## Skill 1: đang giữ bò thì phóng to con bò đó. Trả về true nếu dùng được (mới tính thời gian hồi).
+func use_grow() -> bool:
+	if state == State.OUT or state == State.TIED or grow_cd > 0.0:
+		return false
+	if rope != Rope.HOLDING or not is_instance_valid(held_bull) or held_bull.holder != self:
+		return false
+	if not held_bull.enlarge():
+		return false # bò này đã to sẵn
+	grow_cd = grow_cooldown
+	return true
+
+
+## Skill 2: rút súng bắn về phía aim (vị trí chuột). Trả về true nếu bắn được.
+func shoot(aim: Vector2) -> bool:
+	if state != State.NORMAL or shoot_cd > 0.0:
+		return false
+	var dir := aim - global_position
+	dir = dir.normalized() if dir.length() > 1.0 else facing
+	shoot_cd = shoot_cooldown
+	gun_timer = gun_show_time
+	gun_angle = dir.angle()
+	if dir.x != 0.0:
+		old_direction_x = dir.x
+	shot.emit(global_position + dir * muzzle_distance, dir)
+	return true
 
 
 ## Thả chuột: thòng lọng bay về phía aim, quãng đường tuỳ lực (0..1).
@@ -250,6 +305,7 @@ func _eliminate() -> void:
 	state = State.OUT
 	_drop_rope()
 	rope = Rope.IDLE
+	gun_timer = 0.0
 	collision.set_deferred("disabled", true)
 	hurtbox.set_deferred("monitorable", false)
 	eliminated.emit()
@@ -340,7 +396,8 @@ func _bot_think(delta: float) -> Vector2:
 
 # ================================================================ đồng bộ mạng
 func get_snapshot() -> Array:
-	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count, moving]
+	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count, moving,
+			grow_cd, shoot_cd, gun_timer, gun_angle]
 
 
 func apply_snapshot(s: Array) -> void:
@@ -365,6 +422,12 @@ func apply_snapshot(s: Array) -> void:
 		eliminated.emit()
 	_net_moving = s[8]
 	_net_diving = s[2] == State.DIVING
+	if s.size() >= 13:
+		grow_cd = s[9]
+		shoot_cd = s[10]
+		if s[11] > 0.0 and (gun_timer <= 0.0 or not is_equal_approx(gun_angle, s[12])):
+			gun_timer = s[11] # phát bắn mới
+		gun_angle = s[12]
 
 func client_update(delta: float) -> void:
 	if _has_net:
@@ -404,11 +467,29 @@ func update_visuals(delta: float, show_charge: bool, charge: float, _mouse: Vect
 	if show_charge:
 		charge_bar.value = charge
 
+	_update_gun(delta)
+
 	var tied := state == State.TIED
 	tied_mark.visible = tied
 	tied_label.visible = tied
 	if tied:
 		tied_label.text = "Bị trói!" if is_bot else "Click chuột trái %d/%d" % [mash_count, mash_to_escape]
+
+
+## Súng (node Gun trong cowboy.tscn) hiện ra một lúc sau mỗi phát bắn, chĩa về hướng bắn.
+func _update_gun(delta: float) -> void:
+	if gun == null:
+		return
+	gun_timer = maxf(0.0, gun_timer - delta)
+	gun.visible = gun_timer > 0.0
+	if not gun.visible:
+		return
+	var left := cos(gun_angle) < 0.0
+	gun.rotation = gun_angle
+	gun.scale.y = -1.0 if left else 1.0 # không bị lộn ngược khi bắn sang trái
+	animation_sprite.flip_h = left
+	if muzzle_flash != null:
+		muzzle_flash.visible = gun_timer > gun_show_time - 0.08
 
 
 # ================================================================ phím điều khiển
@@ -417,7 +498,8 @@ static func ensure_input_actions() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
-		"dive": [KEY_SPACE, KEY_ENTER],
+		"skill_grow": [KEY_E, KEY_0, KEY_KP_0],
+		"skill_shoot": [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER],
 	}
 	for action in keys:
 		if InputMap.has_action(action):
