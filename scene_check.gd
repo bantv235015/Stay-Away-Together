@@ -13,6 +13,8 @@ const REQUIREMENTS := {
 		"script": "res://game.gd",
 		"nodes": [
 			["Arena", "ColorRect", false],
+			["Camera", "Camera2D", false],
+			["Effects", "Node2D", false],
 			["Bulls", "Node2D", false],
 			["Bullets", "Node2D", false],
 			["Cowboys", "Node2D", false],
@@ -28,6 +30,7 @@ const REQUIREMENTS := {
 			["HUD/Warnings", "Node2D", true],
 			["HUD/PowerPanel", "Control", true],
 			["HUD/PowerPanel/VBox/PowerBar", "Range", true],
+			["HUD/SkillBar/SkillDash", "res://skill_slot.tscn", true],
 			["HUD/SkillBar/SkillGrow", "res://skill_slot.tscn", true],
 			["HUD/SkillBar/SkillShoot", "res://skill_slot.tscn", true],
 			["HUD/ResultPanel", "Control", true],
@@ -75,6 +78,9 @@ const REQUIREMENTS := {
 			["VBox/SkillName", "Label", true],
 		],
 	},
+	"res://fx/blood_burst.tscn": {"script": "res://fx/fx_burst.gd", "nodes": []},
+	"res://fx/dust_puff.tscn": {"script": "res://fx/fx_burst.gd", "nodes": []},
+	"res://fx/spark_burst.tscn": {"script": "res://fx/fx_burst.gd", "nodes": []},
 	"res://edge_warning.tscn": {
 		"script": "res://edge_warning.gd",
 		"nodes": [

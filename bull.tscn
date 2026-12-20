@@ -1,12 +1,40 @@
 [gd_scene format=3 uid="uid://q3tmef5pyfvo"]
 
 [ext_resource type="Script" uid="uid://bbi4xcb6ivpeb" path="res://bull.gd" id="1_bull"]
+[ext_resource type="Texture2D" path="res://sprite/bull/bull_run_01.png" id="2_run1"]
+[ext_resource type="Texture2D" path="res://sprite/bull/bull_run_02.png" id="3_run2"]
+[ext_resource type="Texture2D" path="res://sprite/bull/bull_run_03.png" id="4_run3"]
+[ext_resource type="Texture2D" path="res://sprite/bull/bull_run_04.png" id="5_run4"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_bull"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_run1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_run2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_run3")
+}, {
+"duration": 1.0,
+"texture": ExtResource("5_run4")
+}],
+"loop": true,
+"name": &"run",
+"speed": 12.0
+}]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_1trb0"]
 radius = 53.009434
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_1trb0"]
 size = Vector2(145, 68)
+
+[sub_resource type="Gradient" id="Gradient_trail"]
+offsets = PackedFloat32Array(0, 0.4, 1)
+colors = PackedColorArray(0.933, 0.839, 0.639, 0.95, 0.498, 0.29, 0.169, 0.6, 0.498, 0.29, 0.169, 0)
 
 [node name="Bull" type="Area2D" unique_id=384056680]
 z_index = 5
@@ -15,29 +43,39 @@ collision_mask = 2
 monitorable = false
 script = ExtResource("1_bull")
 
-[node name="Body" type="Polygon2D" parent="." unique_id=1830991357]
-color = Color(0.45, 0.26, 0.15, 1)
-polygon = PackedVector2Array(-52, -16, -44, -25, 20, -25, 30, -16, 30, 16, 20, 25, -44, 25, -52, 16)
+[node name="DustTrail" type="CPUParticles2D" parent="."]
+z_index = -4
+position = Vector2(-66, 0)
+amount = 18
+lifetime = 0.6
+randomness = 0.5
+emission_shape = 3
+emission_rect_extents = Vector2(4, 22)
+direction = Vector2(-1, 0)
+spread = 35.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 30.0
+initial_velocity_max = 90.0
+damping_min = 60.0
+damping_max = 120.0
+scale_amount_min = 5.0
+scale_amount_max = 10.0
+color_ramp = SubResource("Gradient_trail")
+
+[node name="Sprite" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+position = Vector2(-6, 0)
+scale = Vector2(3, 3)
+sprite_frames = SubResource("SpriteFrames_bull")
+animation = &"run"
+autoplay = "run"
 
 [node name="Head" type="Area2D" parent="." unique_id=387827237]
 position = Vector2(46, 0)
 
-[node name="Head" type="Polygon2D" parent="Head" unique_id=618395499]
-position = Vector2(-46, 0)
-color = Color(0.3, 0.16, 0.09, 1)
-polygon = PackedVector2Array(26, -18, 52, -15, 62, 0, 52, 15, 26, 18)
-
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Head" unique_id=346772999]
 position = Vector2(-10, 0)
 shape = SubResource("CircleShape2D_1trb0")
-
-[node name="HornL" type="Polygon2D" parent="." unique_id=2062314165]
-color = Color(0.96, 0.92, 0.8, 1)
-polygon = PackedVector2Array(42, -14, 52, -34, 60, -38, 52, -12)
-
-[node name="HornR" type="Polygon2D" parent="." unique_id=1002203472]
-color = Color(0.96, 0.92, 0.8, 1)
-polygon = PackedVector2Array(42, 14, 52, 34, 60, 38, 52, 12)
 
 [node name="HeadPoint" type="Marker2D" parent="." unique_id=1204539352]
 position = Vector2(46, 0)

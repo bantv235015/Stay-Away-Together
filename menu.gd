@@ -25,6 +25,10 @@ const STATUS_COLORS := [
 @onready var code_input: LineEdit = %CodeInput
 @onready var join_button: Button = %JoinButton
 @onready var status_label: Label = %StatusLabel
+# Thanh âm lượng (VolumePanel trong menu.tscn). Lấy kiểu "or_null" để menu.tscn bản cũ vẫn chạy.
+@onready var music_slider: Range = get_node_or_null("%MusicSlider")
+@onready var sfx_slider: Range = get_node_or_null("%SfxSlider")
+var _sfx_preview_at := 0
 
 
 func _ready() -> void:
@@ -37,6 +41,7 @@ func _ready() -> void:
 	code_input.text_changed.connect(_on_code_changed)
 	host_card.name_changed.connect(Network.set_profile_name)
 	guest_card.name_changed.connect(Network.set_profile_name)
+	_setup_volume()
 
 	if not Network.is_online():
 		# vừa mở game, vừa chơi offline xong, hoặc vừa mất kết nối → mở phòng của mình
@@ -63,6 +68,24 @@ func _ready() -> void:
 	#for p in problems:
 		#push_error("[Kiểm tra scene] " + p)
 	#Network.set_status("Scene và code chưa khớp (%d lỗi), xem cửa sổ Output. Lỗi đầu tiên: %s" % [problems.size(), problems[0]], 3)
+
+
+## Nhạc nền + hai thanh âm lượng (giá trị lưu ở user://settings.cfg, xem game_audio.gd).
+func _setup_volume() -> void:
+	GameAudio.play_music("western")
+	if music_slider != null:
+		music_slider.set_value_no_signal(GameAudio.get_volume(GameAudio.MUSIC_BUS))
+		music_slider.value_changed.connect(func(v: float) -> void: GameAudio.set_volume(GameAudio.MUSIC_BUS, v))
+	if sfx_slider != null:
+		sfx_slider.set_value_no_signal(GameAudio.get_volume(GameAudio.SFX_BUS))
+		sfx_slider.value_changed.connect(_on_sfx_volume_changed)
+
+
+func _on_sfx_volume_changed(v: float) -> void:
+	GameAudio.set_volume(GameAudio.SFX_BUS, v)
+	if Time.get_ticks_msec() - _sfx_preview_at > 120: # nghe thử, không phát dồn dập khi kéo
+		_sfx_preview_at = Time.get_ticks_msec()
+		Sfx.play("click")
 
 
 func _refresh() -> void:
@@ -105,6 +128,7 @@ func _refresh() -> void:
 
 
 func _on_play_pressed() -> void:
+	Sfx.play("click")
 	if Network.is_client():
 		Network.set_ready(not Network.guest_ready)
 	elif Network.has_peer():
@@ -114,6 +138,7 @@ func _on_play_pressed() -> void:
 
 
 func _on_join_pressed() -> void:
+	Sfx.play("click")
 	if Network.is_client():
 		Network.leave_room(false)
 		Network.host_own_room()
@@ -123,6 +148,7 @@ func _on_join_pressed() -> void:
 
 
 func _on_id_pressed() -> void:
+	Sfx.play("click")
 	if Network.room_id == "":
 		return
 	DisplayServer.clipboard_set(Network.room_id)

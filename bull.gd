@@ -18,8 +18,12 @@ enum Mode { RUN, HELD }
 @export var release_grace := 0.6
 ## Skill 1 (Phóng to bò): bò bị phóng to bao nhiêu lần. Giữ nguyên tới khi bò chạy khỏi sân và biến mất.
 @export var grow_scale := 1.5
-## Tốc độ phóng to (càng lớn càng nhanh đạt kích thước mới).
-@export var grow_speed := 8.0
+## Thời gian hiệu ứng phóng to (giây). Bò đứng khựng lại trong lúc này rồi mới chạy tiếp.
+@export var grow_time := 0.45
+## Số bóng mờ nở ra trong lúc phóng to.
+@export var grow_ghosts := 3
+## Màu bóng mờ khi phóng to (Cát sáng).
+@export var grow_ghost_color := Color(0.933, 0.839, 0.639, 0.7)
 
 var bull_id := 0
 var mode: int = Mode.RUN
@@ -36,10 +40,20 @@ var _grace := 0.0
 var _net_pos := Vector2.ZERO
 var _net_rot := 0.0
 var _has_net := false
+## Máy chủ: bò còn đứng khựng bao lâu (giây).
+var _grow_pause := 0.0
+## Mọi máy: tiến độ hiệu ứng phóng to (-1 = không chạy).
+var _grow_t := -1.0
+var _was_big := false
+var _ghosts_done := 0
+var _snort_done := false
 
 @onready var head: Area2D = $Head
 @onready var head_shape: CollisionShape2D = $Head/CollisionShape2D
 @onready var held_ring: Line2D = $HeldRing
+## Bụi tung sau chân khi bò chạy (tuỳ chọn: không có node này thì bỏ qua).
+@onready var dust_trail: CPUParticles2D = get_node_or_null("DustTrail")
+var _last_pos := Vector2.INF
 
 
 func _ready() -> void:
@@ -66,16 +80,55 @@ func enlarge() -> bool:
 	if big:
 		return false
 	big = true
+	_grow_pause = grow_time
 	return true
 
 
-## Mọi máy: kích thước tiến dần tới kích thước đích (va chạm phóng to theo vì nằm trong node).
+## Mọi máy: hiệu ứng phóng to khi big vừa chuyển sang true (máy thành viên nhận qua snapshot).
+## Kích thước nảy quá đà một chút rồi về đúng grow_scale; vài bóng mờ nở ra quanh bò.
 func _process(delta: float) -> void:
-	var target := Vector2.ONE * (grow_scale if big else 1.0)
-	if scale != target:
-		scale = scale.lerp(target, clampf(grow_speed * delta, 0.0, 1.0))
-		if scale.distance_to(target) < 0.005:
-			scale = target
+	if not _snort_done and is_inside_tree():
+		_snort_done = true
+		Sfx.play("bull_snort", global_position)
+	if big and not _was_big:
+		_grow_t = 0.0
+		_ghosts_done = 0
+		Sfx.play("grow", global_position)
+		Vfx.burst(Vfx.DUST, global_position)
+	_was_big = big
+	if _grow_t < 0.0:
+		scale = Vector2.ONE * (grow_scale if big else 1.0)
+		return
+	_grow_t += delta
+	var u := clampf(_grow_t / grow_time, 0.0, 1.0)
+	scale = Vector2.ONE * lerpf(1.0, grow_scale, _ease_out_back(u))
+	# bóng mờ: chụp hình bò ở kích thước hiện tại rồi cho nở to và mờ dần
+	while _ghosts_done < grow_ghosts and u >= float(_ghosts_done) / grow_ghosts:
+		_ghosts_done += 1
+		Vfx.ghost(self, grow_ghost_color, 0.4, 1.35)
+	if u >= 1.0:
+		_grow_t = -1.0
+		scale = Vector2.ONE * grow_scale
+
+
+## Mọi máy: chỉ tung bụi khi bò thật sự đang chạy (đứng khựng lúc phóng to thì ngưng).
+## Chạy theo nhịp vật lý vì vị trí bò chỉ đổi trong nhịp vật lý (game.gd).
+func _physics_process(_delta: float) -> void:
+	_update_dust_trail()
+
+
+func _update_dust_trail() -> void:
+	if dust_trail == null:
+		return
+	var moving := _last_pos != Vector2.INF and global_position.distance_to(_last_pos) > 0.5
+	_last_pos = global_position
+	dust_trail.emitting = moving and _grow_t < 0.0
+
+
+static func _ease_out_back(x: float) -> float:
+	const C1 := 2.6 # độ nảy quá đà
+	const C3 := C1 + 1.0
+	return 1.0 + C3 * pow(x - 1.0, 3) + C1 * pow(x - 1.0, 2)
 
 
 ## Độ dài dây hiện tại khi đang bị giữ.
@@ -113,6 +166,11 @@ func release() -> void:
 
 func simulate(delta: float) -> void:
 	_grace = maxf(0.0, _grace - delta)
+	if _grow_pause > 0.0:
+		# Vừa phóng to: đứng khựng một nhịp (không chạy, không quay vòng), vẫn húc người chạm vào
+		_grow_pause -= delta
+		_check_hits()
+		return
 	if mode == Mode.HELD and (not is_instance_valid(holder) or holder.held_bull != self):
 		release()
 	if mode == Mode.HELD:
@@ -139,7 +197,6 @@ func _check_hits() -> void:
 			continue
 		#if cowboy == _grace_cowboy and _grace > 0.0:
 			#continue
-		print("hit")
 		cowboy.take_hit()
 
 # ================================================================ máy thành viên

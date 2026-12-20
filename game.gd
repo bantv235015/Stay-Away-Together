@@ -33,6 +33,20 @@ const BOT_COLOR := Color("8d99ae")
 @export_group("Mạng")
 @export var snapshot_rate := 30.0
 
+@export_group("Rung màn hình")
+## Độ rung khi cao bồi của máy này bị húc / trúng đạn (0..1).
+@export_range(0.0, 1.0) var hit_shake := 0.65
+## Độ rung khi cao bồi của máy này bị loại.
+@export_range(0.0, 1.0) var out_shake := 1.0
+## Camera giật ngược hướng bắn bao nhiêu pixel khi chính mình bắn.
+@export var shoot_kick := 12.0
+
+@export_group("Hitstop")
+## Dừng hình bao lâu khi có người trúng đòn (giây thật). 0 = tắt.
+@export var hitstop_time := 0.07
+## Tốc độ game trong lúc dừng hình (0.05 = gần như đứng yên).
+@export_range(0.0, 1.0) var hitstop_scale := 0.05
+
 @onready var arena: ColorRect = $Arena
 @onready var bulls_root: Node2D = $Bulls
 @onready var cowboys_root: Node2D = $Cowboys
@@ -47,6 +61,8 @@ const BOT_COLOR := Color("8d99ae")
 @onready var bullets_root: Node2D = get_node_or_null("Bullets")
 @onready var skill_grow_slot: SkillSlot = get_node_or_null("%SkillGrow")
 @onready var skill_shoot_slot: SkillSlot = get_node_or_null("%SkillShoot")
+@onready var skill_dash_slot: SkillSlot = get_node_or_null("%SkillDash")
+@onready var camera: ShakeCamera = get_node_or_null("Camera")
 
 var running := false
 var arena_rect := Rect2()
@@ -73,6 +89,8 @@ var _warning_nodes: Array[Node2D] = []
 
 func _ready() -> void:
 	_rng.randomize()
+	Engine.time_scale = 1.0
+	GameAudio.play_music("western")
 	Cowboy.ensure_input_actions()
 	_check_scene_nodes()
 	arena_rect = Rect2(arena.position, arena.size)
@@ -120,6 +138,8 @@ func _setup_cowboys() -> void:
 		c.lives_changed.connect(_refresh_scoreboard)
 		c.eliminated.connect(_refresh_scoreboard)
 		c.shot.connect(_spawn_bullet.bind(c))
+		c.hurt.connect(_on_cowboy_hurt.bind(c))
+		c.fired.connect(_on_cowboy_fired.bind(c))
 	_refresh_scoreboard()
 
 
@@ -275,7 +295,9 @@ func _feed_local_input() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not running or local_cowboy == null or local_cowboy.is_out():
 		return
-	if event.is_action_pressed("skill_grow"):
+	if event.is_action_pressed("dash"):
+		_send_command("dive")
+	elif event.is_action_pressed("skill_grow"):
 		_send_command("grow")
 	elif event.is_action_pressed("skill_shoot"):
 		_send_shoot(get_global_mouse_position())
@@ -490,6 +512,41 @@ func _refresh_scoreboard() -> void:
 		slots[i].text = ("%s%s: BỊ LOẠI" % [c.display_name, tag]) if c.is_out() else ("%s%s: %d mạng" % [c.display_name, tag, c.lives])
 
 
+## Rung màn hình chỉ trên máy của người bị húc (mỗi máy tự nhận ra cao bồi của mình mất mạng).
+func _on_cowboy_hurt(eliminated: bool, cowboy: Cowboy) -> void:
+	if cowboy == local_cowboy and camera != null:
+		camera.shake(out_shake if eliminated else hit_shake)
+	_hitstop(hitstop_time * (1.6 if eliminated else 1.0))
+
+
+func _on_cowboy_fired(direction: Vector2, cowboy: Cowboy) -> void:
+	if cowboy == local_cowboy and camera != null:
+		camera.kick(-direction * shoot_kick)
+
+
+## Dừng hình chớp nhoáng cho cú va chạm có lực. Mỗi máy tự dừng hình của mình;
+## trên máy chủ phòng mô phỏng cũng chậm theo nên hai bên vẫn khớp nhau.
+var _hitstop_token := 0
+var _hitstop_end := 0.0
+func _hitstop(seconds: float) -> void:
+	if seconds <= 0.0:
+		return
+	var now := Time.get_ticks_usec() / 1000000.0
+	if now + seconds <= _hitstop_end:
+		return # đang dừng hình lâu hơn rồi
+	_hitstop_end = now + seconds
+	_hitstop_token += 1
+	var token := _hitstop_token
+	Engine.time_scale = hitstop_scale
+	await get_tree().create_timer(seconds, true, false, true).timeout
+	if token == _hitstop_token: # không có lần dừng hình mới nào chen vào
+		Engine.time_scale = 1.0
+
+
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0 # rời trận giữa lúc dừng hình
+
+
 ## Ô skill ở góc dưới trái: thời gian hồi của cao bồi máy này.
 func _update_skill_hud() -> void:
 	if local_cowboy == null:
@@ -501,6 +558,8 @@ func _update_skill_hud() -> void:
 		skill_grow_slot.set_state(local_cowboy.grow_cd, local_cowboy.grow_cooldown, holding)
 	if skill_shoot_slot != null:
 		skill_shoot_slot.set_state(local_cowboy.shoot_cd, local_cowboy.shoot_cooldown, free_hands)
+	if skill_dash_slot != null:
+		skill_dash_slot.set_state(local_cowboy.dash_cd, local_cowboy.dash_cooldown, free_hands)
 
 
 func _show_info(text: String) -> void:
@@ -519,8 +578,10 @@ func _check_scene_nodes() -> void:
 		missing.append("HUD/PowerPanel/VBox/PowerBar (Range, Access as Unique Name)")
 	if bullets_root == null:
 		missing.append("Bullets (Node2D, con trực tiếp của Game)")
-	if skill_grow_slot == null or skill_shoot_slot == null:
-		missing.append("HUD/SkillBar/SkillGrow + SkillShoot (skill_slot.tscn, Access as Unique Name)")
+	if camera == null:
+		missing.append("Camera (Camera2D gắn shake_camera.gd, con trực tiếp của Game)")
+	if skill_grow_slot == null or skill_shoot_slot == null or skill_dash_slot == null:
+		missing.append("HUD/SkillBar/SkillDash + SkillGrow + SkillShoot (skill_slot.tscn, Access as Unique Name)")
 	if not missing.is_empty():
 		push_error("game.tscn thiếu node: %s. Có thể game.tscn đang là bản cũ: hãy chép game.tscn mới (đóng tab game.tscn trong editor trước khi chép)." % ", ".join(missing))
 

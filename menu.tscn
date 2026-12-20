@@ -16,6 +16,8 @@
 [ext_resource type="Texture2D" uid="uid://dodenxkabff6x" path="res://assets/ui/western/bull.png" id="14_bull"]
 [ext_resource type="Texture2D" uid="uid://bcwqw4s4kdkqs" path="res://assets/ui/western/tumbleweed.png" id="15_gd0jp"]
 [ext_resource type="Texture2D" uid="uid://x3jx4ajufx1r" path="res://assets/ui/western/cowboy_front_color.png" id="16_front_color"]
+[ext_resource type="Texture2D" path="res://assets/ui/western/slider_grabber.png" id="17_grab"]
+[ext_resource type="Texture2D" path="res://assets/ui/western/slider_grabber_hover.png" id="18_grab_h"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_arrow_n"]
 content_margin_left = 28.0
@@ -79,6 +81,40 @@ texture_margin_left = 20.0
 texture_margin_top = 20.0
 texture_margin_right = 20.0
 texture_margin_bottom = 20.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_volume"]
+content_margin_left = 22.0
+content_margin_top = 12.0
+content_margin_right = 22.0
+content_margin_bottom = 14.0
+bg_color = Color(0.498, 0.29, 0.169, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.169, 0.102, 0.063, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_track"]
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.169, 0.102, 0.063, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fill"]
+content_margin_top = 5.0
+content_margin_bottom = 5.0
+bg_color = Color(0.933, 0.839, 0.639, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
 
 [sub_resource type="Animation" id="Animation_reset"]
 
@@ -243,6 +279,88 @@ text = "Status"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
+
+[node name="VolumePanel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -350.0
+offset_top = -196.0
+offset_right = -20.0
+offset_bottom = -28.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_volume")
+
+[node name="VBox" type="VBoxContainer" parent="VolumePanel"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="VolumePanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933, 0.839, 0.639, 1)
+theme_override_colors/font_outline_color = Color(0.169, 0.102, 0.063, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 26
+text = "Âm lượng"
+horizontal_alignment = 1
+
+[node name="MusicRow" type="HBoxContainer" parent="VolumePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="MusicLabel" type="Label" parent="VolumePanel/VBox/MusicRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933, 0.839, 0.639, 1)
+theme_override_font_sizes/font_size = 22
+text = "Nhạc"
+
+[node name="MusicSlider" type="HSlider" parent="VolumePanel/VBox/MusicRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_icons/grabber = ExtResource("17_grab")
+theme_override_icons/grabber_highlight = ExtResource("18_grab_h")
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.55
+
+[node name="SfxRow" type="HBoxContainer" parent="VolumePanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="SfxLabel" type="Label" parent="VolumePanel/VBox/SfxRow"]
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.933, 0.839, 0.639, 1)
+theme_override_font_sizes/font_size = 22
+text = "Hiệu ứng"
+
+[node name="SfxSlider" type="HSlider" parent="VolumePanel/VBox/SfxRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_icons/grabber = ExtResource("17_grab")
+theme_override_icons/grabber_highlight = ExtResource("18_grab_h")
+theme_override_styles/slider = SubResource("StyleBoxFlat_track")
+theme_override_styles/grabber_area = SubResource("StyleBoxFlat_fill")
+theme_override_styles/grabber_area_highlight = SubResource("StyleBoxFlat_fill")
+max_value = 1.0
+step = 0.05
+value = 0.8
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1480504830]
 libraries/ = SubResource("AnimationLibrary_menu")

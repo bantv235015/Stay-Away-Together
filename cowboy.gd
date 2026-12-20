@@ -3,14 +3,21 @@ extends CharacterBody2D
 ## Cao bồi: người chơi thật hoặc máy (chỉ có ở chế độ offline).
 ##
 ## Mô phỏng (simulate) chỉ chạy trên máy chủ phòng / máy offline. Người chơi điều khiển
-## bằng cách đặt input_dir, input_charging và gọi throw_rope(), release_rope(), mash(),
-## use_grow() (skill 1), shoot() (skill 2).
+## bằng cách đặt input_dir, input_charging và gọi try_dive() (dash), throw_rope(), release_rope(),
+## mash(), use_grow() (skill 1), shoot() (skill 2).
+##
+## Hiệu ứng (bóng mờ, máu, bụi, âm thanh) chạy trong update_visuals() trên MỌI máy: so trạng thái
+## khung hình này với khung trước, nên máy chủ phòng và máy thành viên thấy / nghe giống nhau.
 ## update_visuals() chạy trên mọi máy để đổ trạng thái vào các node vẽ sẵn trong cowboy.tscn.
 
 signal lives_changed
 signal eliminated
 ## Skill 2: cao bồi vừa bắn. game.gd nghe tín hiệu này để tạo viên đạn.
 signal shot(from: Vector2, direction: Vector2)
+## Mọi máy: cao bồi vừa mất một mạng (game.gd rung màn hình nếu đó là cao bồi của máy này).
+signal hurt(eliminated: bool)
+## Mọi máy: cao bồi vừa bắn một phát (game.gd cho camera giật nếu đó là cao bồi của máy này).
+signal fired(direction: Vector2)
 
 enum State { NORMAL, DIVING, RECOVERING, TIED, OUT }
 enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
@@ -21,10 +28,14 @@ enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
 ## Đi chậm lại khi đang giữ dây một con bò (bị bò kéo nặng).
 @export_range(0.1, 1.0) var holding_move_factor := 0.45
 
-@export_group("Phi người")
+@export_group("Dash (Space / Enter)")
 @export var dive_distance := 220.0
 @export var dive_time := 0.3
-## Thời gian đứng dậy sau khi phi người (không di chuyển được).
+## Thời gian hồi chiêu dash (giây), tính từ lúc bắt đầu lướt.
+@export var dash_cooldown := 1.2
+## Khựng lại sau khi dash (không di chuyển được), giây.
+@export var dash_recover_time := 0.25
+## Thời gian đứng dậy sau khi bị bò húc / trúng đạn (không di chuyển được).
 @export var recover_time := 0.7
 
 @export_group("Dây thừng")
@@ -50,6 +61,18 @@ enum Rope { IDLE, FLYING, HOLDING, RETRACTING }
 @export var gun_show_time := 0.45
 ## Đạn xuất hiện cách tâm cao bồi bao xa (đầu nòng súng).
 @export var muzzle_distance := 62.0
+
+@export_group("Hiệu ứng")
+## Màu bóng mờ khi dash (Trời chạng vạng).
+@export var dash_ghost_color := Color(0.31, 0.373, 0.561, 0.65)
+## Bao lâu tạo một bóng mờ khi dash (giây).
+@export var dash_ghost_interval := 0.03
+## Lóe trắng bao lâu ngay lúc trúng đòn (giây).
+@export var hit_flash_time := 0.08
+## Tốc độ nhấp nháy khi bất tử (số lần mỗi giây).
+@export var blink_rate := 12.0
+## Độ trong suốt thấp nhất lúc nhấp nháy.
+@export_range(0.0, 1.0) var blink_min_alpha := 0.2
 
 @export_group("Mạng")
 @export var max_lives := 3
@@ -83,6 +106,7 @@ var input_charging := false
 var moving = false
 ## Thời gian hồi còn lại của hai skill (giây). Máy thành viên nhận qua snapshot.
 var grow_cd := 0.0
+var dash_cd := 0.0
 var shoot_cd := 0.0
 ## Súng đang hiện (giây còn lại) và hướng súng (radian).
 var gun_timer := 0.0
@@ -98,6 +122,14 @@ var _net_moving = false
 var _net_diving = false
 var _has_net := false
 var _blink := 0.0
+var _ghost_timer := 0.0
+var _flash := 0.0
+# Trạng thái khung hình trước, để nhận ra sự kiện (dash, bắn, móc bò, bị húc...)
+var _fx_ready := false
+var _fx_state := 0
+var _fx_rope := 0
+var _fx_lives := 0
+var _fx_gun := 0.0
 
 @onready var collision: CollisionShape2D = $CollisionShape2D
 @onready var hurtbox: Area2D = $Hurtbox
@@ -151,6 +183,7 @@ func simulate(delta: float) -> void:
 		return
 	invulnerable = maxf(0.0, invulnerable - delta)
 	grow_cd = maxf(0.0, grow_cd - delta)
+	dash_cd = maxf(0.0, dash_cd - delta)
 	shoot_cd = maxf(0.0, shoot_cd - delta)
 	_tick_state(delta)
 	if is_bot and state == State.NORMAL:
@@ -191,7 +224,7 @@ func _tick_state(delta: float) -> void:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				state = State.RECOVERING
-				_state_timer = recover_time
+				_state_timer = dash_recover_time
 		State.RECOVERING:
 			_state_timer -= delta
 			if _state_timer <= 0.0:
@@ -203,10 +236,11 @@ func _tick_state(delta: float) -> void:
 					_untie()
 
 
-## Space: phi người theo hướng đang quay mặt.
+## Space / Enter: dash (lướt) theo hướng đang quay mặt.
 func try_dive() -> void:
-	if state != State.NORMAL:
+	if state != State.NORMAL or dash_cd > 0.0:
 		return
+	dash_cd = dash_cooldown
 	state = State.DIVING
 	_state_timer = dive_time
 	_dive_velocity = facing * dive_distance / dive_time
@@ -397,7 +431,7 @@ func _bot_think(delta: float) -> Vector2:
 # ================================================================ đồng bộ mạng
 func get_snapshot() -> Array:
 	return [global_position, facing, state, rope, rope_tip, lives, invulnerable > 0.0, mash_count, moving,
-			grow_cd, shoot_cd, gun_timer, gun_angle]
+			grow_cd, shoot_cd, gun_timer, gun_angle, dash_cd]
 
 
 func apply_snapshot(s: Array) -> void:
@@ -428,6 +462,8 @@ func apply_snapshot(s: Array) -> void:
 		if s[11] > 0.0 and (gun_timer <= 0.0 or not is_equal_approx(gun_angle, s[12])):
 			gun_timer = s[11] # phát bắn mới
 		gun_angle = s[12]
+	if s.size() >= 14:
+		dash_cd = s[13]
 
 func client_update(delta: float) -> void:
 	if _has_net:
@@ -445,6 +481,7 @@ func client_update(delta: float) -> void:
 ## show_charge: đây là cao bồi của máy này và người chơi đang giữ chuột vận sức.
 ## (Không hiển thị điểm rơi của dây: người chơi tự căn theo thanh lực.)
 func update_visuals(delta: float, show_charge: bool, charge: float, _mouse: Vector2) -> void:
+	_detect_events()
 	if state == State.OUT:
 		visible = false
 		return
@@ -468,6 +505,8 @@ func update_visuals(delta: float, show_charge: bool, charge: float, _mouse: Vect
 		charge_bar.value = charge
 
 	_update_gun(delta)
+	_update_dash_ghosts(delta)
+	_update_blink()
 
 	var tied := state == State.TIED
 	tied_mark.visible = tied
@@ -492,14 +531,79 @@ func _update_gun(delta: float) -> void:
 		muzzle_flash.visible = gun_timer > gun_show_time - 0.08
 
 
+## So với khung hình trước để phát hiệu ứng + âm thanh đúng lúc sự kiện xảy ra.
+func _detect_events() -> void:
+	if not _fx_ready:
+		_fx_ready = true
+		_fx_state = state
+		_fx_rope = rope
+		_fx_lives = lives
+		_fx_gun = gun_timer
+		return
+	var feet := global_position + Vector2(0, 40)
+	if state == State.DIVING and _fx_state != State.DIVING:
+		Vfx.burst(Vfx.DUST, feet, facing)
+		Sfx.play("dash", global_position)
+		_ghost_timer = 0.0
+	if state == State.TIED and _fx_state != State.TIED:
+		Sfx.play("tie", global_position)
+	elif _fx_state == State.TIED and state == State.NORMAL:
+		Sfx.play("untie", global_position)
+	if rope == Rope.FLYING and _fx_rope != Rope.FLYING:
+		Sfx.play("lasso_throw", global_position)
+	if rope == Rope.HOLDING and _fx_rope != Rope.HOLDING:
+		Vfx.burst(Vfx.DUST, rope_tip)
+		Sfx.play("lasso_catch", rope_tip)
+	if gun_timer > _fx_gun + 0.01: # phát bắn mới
+		var dir := Vector2.from_angle(gun_angle)
+		Vfx.burst(Vfx.SPARK, global_position + dir * muzzle_distance, -dir)
+		Sfx.play("shoot", global_position)
+		fired.emit(dir)
+	if lives < _fx_lives:
+		var out := lives <= 0
+		var blood := Vfx.burst(Vfx.BLOOD, global_position)
+		if out and blood != null:
+			blood.scale = Vector2(1.5, 1.5)
+		Sfx.play("eliminated" if out else "hit", global_position)
+		_flash = hit_flash_time
+		hurt.emit(out)
+	_fx_state = state
+	_fx_rope = rope
+	_fx_lives = lives
+
+
+## Dash: để lại một dải bóng mờ phía sau.
+func _update_dash_ghosts(delta: float) -> void:
+	_fx_gun = gun_timer
+	if state != State.DIVING:
+		return
+	_ghost_timer -= delta
+	if _ghost_timer <= 0.0:
+		_ghost_timer = dash_ghost_interval
+		Vfx.ghost(animation_sprite, dash_ghost_color, 0.28)
+
+
+## Bất tử sau khi bị húc: lóe trắng một nhịp, rồi nhấp nháy (độ mờ lên xuống) tới khi hết bất tử.
+func _update_blink() -> void:
+	# self_modulate > 1 làm mọi điểm ảnh sáng hết cỡ → hình trắng đặc
+	_flash = maxf(0.0, _flash - get_process_delta_time())
+	animation_sprite.self_modulate = Color(8, 8, 8) if _flash > 0.0 else Color.WHITE
+	if invulnerable > 0.0:
+		var wave := 0.5 + 0.5 * cos(_blink * TAU * blink_rate)
+		animation_sprite.modulate.a = lerpf(blink_min_alpha, 1.0, wave)
+	else:
+		animation_sprite.modulate.a = 1.0
+
+
 # ================================================================ phím điều khiển
 ## Tạo Input Map nếu project chưa khai báo.
 static func ensure_input_actions() -> void:
 	var keys := {
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+		"dash": [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER],
 		"skill_grow": [KEY_E, KEY_0, KEY_KP_0],
-		"skill_shoot": [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER],
+		"skill_shoot": [KEY_R],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

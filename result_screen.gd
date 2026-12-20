@@ -18,6 +18,7 @@ func show_result(title: String, detail: String, won: bool) -> void:
 	title_label.text = title
 	title_label.modulate = WIN_COLOR if won else LOSE_COLOR
 	detail_label.text = detail
+	Sfx.play("win" if won else "lose")
 	modulate.a = 0.0
 	visible = true
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.4)
